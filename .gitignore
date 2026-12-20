@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local embedded database
 /.data
+
+# owner's real data for local imports (never commit)
+/private

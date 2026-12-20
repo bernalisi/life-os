@@ -101,7 +101,7 @@ export async function updateNoteAction(id: string, f: FormData) {
     pinned: f.get("pinned") === "on",
   });
   const ticket = str(f, "link_ticket");
-  if (ticket) await notes.linkNoteToTicket(db, p, id, ticket);
+  if (ticket) await notes.linkNoteToTicket(db, p, id, (await tasks.resolveTicket(db, ticket)).id);
   revalidatePath(`/notes/${id}`);
 }
 

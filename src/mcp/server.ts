@@ -293,7 +293,8 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
       { description: "Read a note in full.", inputSchema: { id: z.string() } },
       safe(async ({ id }) => {
         const r = await notesSvc.getNote(db, p, id);
-        return { ...r.note, tickets: r.tickets.map((t) => `T-${t.number}`) };
+        const linked = await tasks.ticketsByIds(db, r.ticketIds);
+        return { ...r.note, tickets: linked.map((t) => `T-${t.number}`) };
       }),
     );
   }
@@ -310,8 +311,9 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
           ticket: ticketRef.optional(),
         },
       },
-      safe(async (a) => {
-        const n = await notesSvc.createNote(db, p, a);
+      safe(async ({ ticket, ...a }) => {
+        const ticketId = ticket ? (await tasks.resolveTicket(db, ticket)).id : undefined;
+        const n = await notesSvc.createNote(db, p, { ...a, ticketId });
         return { id: n.id };
       }),
     );

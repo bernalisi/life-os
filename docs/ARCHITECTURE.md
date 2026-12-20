@@ -20,11 +20,15 @@ so anything you can do in the UI, an agent can do too (within its token's scopes
 |---|---|---|
 | `core` | ✅ | actors (human + agents), API tokens & scopes, activity log, links graph |
 | `tasks` | ✅ | tickets, comments, deliverables, agent runs, projects |
-| `notes` | ✅ (basic) | markdown notes, tags, links to tickets |
+| `notes` | ✅ (basic) | markdown notes, tags, links to tickets (through core `links`) |
+| `calendar` | 🔜 | Google Calendar sync (incremental + push notifications), Outlook, ICS; Today page; agent tools |
 | `finance` | 🔜 | accounts, holdings, transactions, snapshots, read-only for agents (`finance:read`) |
 
 Each module owns its tables (`src/db/schema.ts` sections) and a service file (`src/modules/<m>/service.ts`).
 Services take `(db, principal, …)` and enforce scopes, so every surface gets the same rules for free.
+Modules import only core, never each other (enforced by `pnpm lint`); relations between modules use core `links`,
+and surfaces (UI / MCP / REST) compose modules. Tickets belong to **projects** (a company or area of life),
+created by name on first use.
 
 ## Actors, tokens, scopes
 
@@ -75,10 +79,11 @@ Start with **Vercel + Supabase (Postgres only)**, move to **Cloud Run + Cloud SQ
 
 ## Roadmap
 
-1. Daily use: tasks + Claude + Grok over MCP.
-2. OAuth for the MCP endpoint (so claude.ai / ChatGPT custom connectors can connect with a login instead of a token).
-3. Approval inbox: one page for everything in `review` / `waiting`, plus push notifications (PWA / Telegram).
-4. More adapters: OpenAI (Responses/Agents), Gemini, Codex/Jules for code tickets.
-5. Recurring tickets & monitors (scheduled runs: "every Monday, check X").
-6. Notes: full-text search (Postgres `tsvector`), embeddings for semantic search, daily journal.
-7. Finance module: broker CSV/API import, holdings & performance, read-only agent access.
+1. Deploy; daily use: tasks + Claude + Grok over MCP.
+2. Calendar module (Google first): Today page with agenda + due tickets, agent tools (agenda, free time), then time-blocking tickets into Google Calendar.
+3. OAuth for the MCP endpoint (so claude.ai / ChatGPT custom connectors can connect with a login instead of a token).
+4. Approval inbox: one page for everything in `review` / `waiting`, plus push notifications (PWA / Telegram).
+5. More adapters: CLI runner (Claude Code / Gemini CLI / Codex on subscriptions), OpenAI, Gemini.
+6. Recurring tickets & monitors (scheduled runs: "every Monday, check X").
+7. Notes: full-text search (Postgres `tsvector`), embeddings for semantic search, daily journal.
+8. Finance module: broker CSV/API import, holdings & performance, read-only agent access.

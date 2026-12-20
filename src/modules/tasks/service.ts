@@ -49,6 +49,11 @@ export async function resolveActor(db: Db, ref: string): Promise<Actor> {
   return a;
 }
 
+export async function ticketsByIds(db: Db, ids: string[]): Promise<Ticket[]> {
+  if (!ids.length) return [];
+  return db.select().from(tickets).where(inArray(tickets.id, ids)).orderBy(asc(tickets.number));
+}
+
 // ------------------------------------------------------------------ queries
 
 export interface TicketFilter {

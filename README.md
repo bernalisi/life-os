@@ -1,15 +1,45 @@
 # life-os
 
-Personal operating system for one busy human and their AI agents: **tickets** for anything in life
-(contracts, proposals, presentations, products, monitoring, emails…), **push dispatch** of tickets to cloud agents
-(Claude, Grok, Gemini, Codex, your own), **notes**, and soon **personal finance**.
-Agents use it directly through **MCP** or the REST API, each with its own scoped token.
+Personal operating system for one busy human and their AI agents: **tickets** for anything in life and work
+(contracts, proposals, presentations, products, monitoring, emails…), **push dispatch** of tickets to AI agents
+(Claude, Grok, Gemini, Codex, your own), **notes**, and next **calendar** and **personal finance**.
+Agents use it through **MCP** or the REST API, each with its own scoped token.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
+- Design and the reasons for it: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Rules for agents working on this repo: [AGENTS.md](AGENTS.md)
+
+## Status
+
+_Last updated: 2026-12-20. Agents: update this section in the same PR as any behaviour change (see AGENTS.md §1)._
+
+**Working**
+- **Tickets**: projects (by company / area), P1–P4 priorities, due dates with overdue highlighting, statuses
+  `inbox → todo → in_progress → waiting → review → done`, comments, deliverables, activity log.
+  List view grouped by project (default) and board view; filter by project, assignee, text.
+- **Agents & push dispatch**: assigning a ticket to an agent queues a run and pushes it immediately, with retries
+  and a cron sweeper. Adapters: Claude Managed Agents, signed webhook (Grok bot / any endpoint), MCP inbox (pull).
+  Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
+- **MCP server** (`/api/mcp`, 16 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
+- **Notes**: markdown notes, tags, pinning, links to tickets.
+- **Ops**: owner password login, agents & tokens page, bulk ticket import, Vercel cron / Cloud Run Dockerfile.
+- **Quality**: lint (incl. module boundaries), typecheck, 13 Vitest tests on an in-memory Postgres.
+
+**Not verified yet**
+- Claude Managed Agents push has not run against the live Anthropic API (needs deployment + API key).
+- Not deployed yet.
+
+**Next**
+1. Deploy (Vercel + Supabase).
+2. Calendar module: Google Calendar sync, "Today" page (agenda + due tickets), agent tools; then time-blocking.
+3. OAuth for the MCP endpoint (claude.ai / ChatGPT connectors); CLI runner adapter (subscriptions).
+4. Finance module (read-only for agents).
 
 ## Quick start (local, zero setup)
 
+Requires Node 22+.
+
 ```bash
+corepack enable                   # pnpm
 pnpm install
 cp .env.example .env.local        # set OWNER_PASSWORD and SESSION_SECRET (openssl rand -base64 32)
 pnpm db:migrate                   # embedded Postgres in ./.data when DATABASE_URL is unset
@@ -17,44 +47,45 @@ pnpm db:seed --token              # creates @me, @claude, @grok and prints an ow
 pnpm dev                          # http://localhost:3000
 ```
 
+Import tickets: put a JSON file in `/private` (gitignored) and run `pnpm import:tickets private/tickets.json`
+(stop `pnpm dev` first when using the embedded database). Format: see `scripts/import-tickets.mts`.
+
 ## Connect agents
 
 **MCP endpoint:** `https://<your-app>/api/mcp` with header `Authorization: Bearer <token>`.
 Create one token per agent in **Agents → API tokens** (or `pnpm token <handle>`).
 
 - **Claude Code:** `claude mcp add --transport http life-os https://<your-app>/api/mcp --header "Authorization: Bearer los_…"`
-- **Grok bot / any MCP client:** point it at the same URL with that agent's own token. It picks up work with `get_my_work`.
+- **Grok bot / any MCP client:** the same URL with that agent's own token; it picks up work with `get_my_work`.
 - **Push to Claude (Managed Agents):** deploy first (Anthropic must reach your MCP URL), then
   `APP_URL=https://<your-app> DATABASE_URL=… pnpm setup:claude` and add the printed `ANTHROPIC_*` ids to your env.
-  Assign a ticket to `@claude` and it starts a hosted session immediately.
-- **Push to anything else:** create an agent with the *webhook* adapter, config `{"url": "https://…", "secretEnv": "MY_SECRET"}`.
+- **Push to anything else:** an agent with the *webhook* adapter, config `{"url": "https://…", "secretEnv": "MY_SECRET"}`.
   It receives a signed JSON task and reports back via MCP or `POST /api/v1/runs/:id/report`.
 
-### MCP tools
-
-`whoami`, `get_my_work`, `list_tickets`, `get_ticket`, `list_actors`, `create_ticket`, `update_ticket`, `assign_ticket`,
-`comment_ticket`, `add_deliverable`, `report_run`, `search_notes`, `get_note`, `create_note`, `update_note`.
-Tools are exposed according to the token's scopes.
+MCP tools: `whoami`, `get_my_work`, `list_tickets`, `get_ticket`, `list_projects`, `list_actors`, `create_ticket`,
+`update_ticket`, `assign_ticket`, `comment_ticket`, `add_deliverable`, `report_run`, `search_notes`, `get_note`,
+`create_note`, `update_note`. Tools are exposed according to the token's scopes.
 
 ## Deploy
 
 **Vercel + Supabase**
-1. Create a Supabase project and copy the pooled (transaction, port 6543) connection string into `DATABASE_URL`.
+1. Create a Supabase project; copy the pooled (transaction, port 6543) connection string into `DATABASE_URL`.
 2. `DATABASE_URL=… pnpm db:migrate && DATABASE_URL=… pnpm db:seed`
-3. Import the repo in Vercel and set `OWNER_PASSWORD`, `SESSION_SECRET`, `APP_URL`, `DATABASE_URL`, `CRON_SECRET`
-   (+ `ANTHROPIC_*` for Claude). `vercel.json` schedules the dispatch sweeper every 5 minutes (needs the Pro plan;
-   Hobby allows daily crons only. Dispatch still happens instantly on assignment, the sweeper only handles retries).
+3. Import the repo in Vercel; set `OWNER_PASSWORD`, `SESSION_SECRET`, `APP_URL`, `DATABASE_URL`, `CRON_SECRET`
+   (+ `ANTHROPIC_*` for Claude). `vercel.json` runs the dispatch sweeper every 5 minutes (Vercel Pro; Hobby allows
+   daily crons only. Dispatch on assignment is instant either way, the sweeper only handles retries).
 
-**Cloud Run**: `docker build -t life-os .`, deploy, set the same env vars, and add a Cloud Scheduler job
-calling `GET /api/cron/dispatch` with `Authorization: Bearer $CRON_SECRET` every 5 minutes.
+**Cloud Run**: `docker build -t life-os .`, deploy, set the same env vars, and add a Cloud Scheduler job calling
+`GET /api/cron/dispatch` with `Authorization: Bearer $CRON_SECRET` every 5 minutes.
 
 ## Scripts
 
 | | |
 |---|---|
 | `pnpm dev` / `build` / `start` | Next.js |
+| `pnpm typecheck` / `lint` / `test` | checks (lint includes module boundaries) |
 | `pnpm db:generate` | new migration from `src/db/schema.ts` |
 | `pnpm db:migrate` / `db:seed` | apply migrations / seed actors |
 | `pnpm token <handle> [scopes]` | mint an API token |
+| `pnpm import:tickets <file.json>` | bulk import tickets (idempotent) |
 | `pnpm setup:claude` | create the Claude Managed Agent, environment and vault |
-| `pnpm typecheck` / `lint` | checks |

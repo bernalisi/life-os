@@ -1,12 +1,11 @@
 import { and, desc, eq, ilike, or, arrayContains, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { links, notes, tickets } from "@/db/schema";
+import { links, notes } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { AppError, notFound } from "@/lib/errors";
 import { logActivity } from "@/modules/core/activity";
 import { requireScope } from "@/modules/core/authz";
 import type { Principal } from "@/modules/core/tokens";
-import { resolveTicket } from "@/modules/tasks/service";
 
 export async function listNotes(db: Db, p: Principal, f: { q?: string; tag?: string; limit?: number } = {}) {
   requireScope(p, "notes:read");
@@ -25,18 +24,18 @@ export async function getNote(db: Db, p: Principal, id: string) {
   requireScope(p, "notes:read");
   const [note] = await db.select().from(notes).where(eq(notes.id, id));
   if (!note) throw notFound(`note ${id}`);
+  // Cross-module relations go through core `links`; callers resolve ticket ids via the tasks module.
   const linked = await db
-    .select({ ticket: tickets })
+    .select({ id: links.toId })
     .from(links)
-    .innerJoin(tickets, eq(tickets.id, links.toId))
     .where(and(eq(links.fromType, "note"), eq(links.fromId, id), eq(links.toType, "ticket")));
-  return { note, tickets: linked.map((l) => l.ticket) };
+  return { note, ticketIds: linked.map((l) => l.id) };
 }
 
 export async function createNote(
   db: Db,
   p: Principal,
-  input: { title: string; body?: string; tags?: string[]; ticket?: string },
+  input: { title: string; body?: string; tags?: string[]; ticketId?: string },
 ) {
   requireScope(p, "notes:write");
   if (!input.title?.trim()) throw new AppError("title is required");
@@ -51,7 +50,7 @@ export async function createNote(
     })
     .returning();
   await logActivity(db, { actorId: p.actor.id, entityType: "note", entityId: note.id, action: "created" });
-  if (input.ticket) await linkNoteToTicket(db, p, note.id, input.ticket);
+  if (input.ticketId) await linkNoteToTicket(db, p, note.id, input.ticketId);
   return note;
 }
 
@@ -81,12 +80,12 @@ export async function updateNote(
   return note;
 }
 
-export async function linkNoteToTicket(db: Db, p: Principal, noteId: string, ticketRef: string) {
+/** `ticketId` must be an existing ticket id (resolve "T-42" with the tasks module first). */
+export async function linkNoteToTicket(db: Db, p: Principal, noteId: string, ticketId: string) {
   requireScope(p, "notes:write");
-  const ticket = await resolveTicket(db, ticketRef);
   await db
     .insert(links)
-    .values({ fromType: "note", fromId: noteId, toType: "ticket", toId: ticket.id })
+    .values({ fromType: "note", fromId: noteId, toType: "ticket", toId: ticketId })
     .onConflictDoNothing();
 }
 

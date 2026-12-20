@@ -3,19 +3,22 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { requireOwner } from "@/modules/core/session";
 import { getNote } from "@/modules/notes/service";
+import { ticketsByIds } from "@/modules/tasks/service";
 import { AppError } from "@/lib/errors";
 import { deleteNoteAction, updateNoteAction } from "../../actions";
 
 export default async function NotePage({ params }: PageProps<"/notes/[id]">) {
   const { id } = await params;
+  const db = await getDb();
   let r;
   try {
-    r = await getNote(await getDb(), await requireOwner(), id);
+    r = await getNote(db, await requireOwner(), id);
   } catch (e) {
     if (e instanceof AppError && e.status === 404) notFound();
     throw e;
   }
   const { note } = r;
+  const linked = await ticketsByIds(db, r.ticketIds);
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="text-sm text-zinc-500"><Link href="/notes" className="hover:underline">Notes</Link> / {note.title}</div>
@@ -37,10 +40,10 @@ export default async function NotePage({ params }: PageProps<"/notes/[id]">) {
         </div>
         <div className="flex items-center gap-2">
           <button className="btn">Save</button>
-          {r.tickets.length > 0 && (
+          {linked.length > 0 && (
             <span className="text-sm text-zinc-500">
               Linked:{" "}
-              {r.tickets.map((t) => (
+              {linked.map((t) => (
                 <Link key={t.id} href={`/tickets/T-${t.number}`} className="mr-2 text-sky-600 hover:underline">T-{t.number}</Link>
               ))}
             </span>
