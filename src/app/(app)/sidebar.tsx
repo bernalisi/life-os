@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { MODULE_NAV, SYSTEM_NAV, type NavModule, type NavPage } from "./nav";
-
-function moduleActive(m: NavModule, pathname: string) {
-  return m.paths.some((p) => (p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(`${p}/`)));
-}
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Kbd, KbdPair } from "@/components/ui/kbd";
+import { CommandPalette, SearchIcon } from "./command-palette";
+import { GO_SEQUENCE_MS, MODULE_NAV, SYSTEM_NAV, isTypingTarget, moduleActive, resolveGoKey, type NavModule, type NavPage } from "./nav";
 
 function pageActive(page: NavPage, pathname: string, sp: URLSearchParams) {
   const [path] = page.href.split("?");
@@ -39,7 +38,8 @@ function ModuleItem({ m, pathname, sp, onNavigate }: { m: NavModule; pathname: s
           active ? "font-semibold text-accent" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
         } ${active && !m.pages ? "bg-surface-selected" : ""}`}
       >
-        {m.label}
+        <span className="flex-1">{m.label}</span>
+        {m.letter && <Shortcut keys={["G", m.letter]} />}
       </Link>
       {active && m.pages && (
         <ul className="mt-0.5 space-y-0.5">
@@ -50,11 +50,12 @@ function ModuleItem({ m, pathname, sp, onNavigate }: { m: NavModule; pathname: s
                 <Link
                   href={p.href}
                   onClick={onNavigate}
-                  className={`block rounded-md py-1.5 pl-7 pr-2.5 text-base ${
+                  className={`flex items-center rounded-md py-1.5 pl-7 pr-2.5 text-base ${
                     on ? "bg-surface-selected font-medium text-fg" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
                   }`}
                 >
-                  {p.label}
+                  <span className="flex-1">{p.label}</span>
+                  {p.shortcut && <Shortcut keys={["G", String(p.shortcut)]} />}
                 </Link>
               </li>
             );
@@ -65,17 +66,91 @@ function ModuleItem({ m, pathname, sp, onNavigate }: { m: NavModule; pathname: s
   );
 }
 
+/** Key hint on a nav row; keyboard shortcuts are desktop-only. */
+function Shortcut({ keys }: { keys: string[] }) {
+  return (
+    <span className="hidden md:contents">
+      <KbdPair keys={keys} />
+    </span>
+  );
+}
+
+/** Global shortcuts: ⌘K / Ctrl+K toggles the palette, `G` then a letter/number navigates. */
+function useNavShortcuts(pathname: string, setPalette: (fn: (open: boolean) => boolean) => void) {
+  const router = useRouter();
+  const pathRef = useRef(pathname);
+  useEffect(() => {
+    pathRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
+    let armedUntil = 0;
+    function onKey(e: KeyboardEvent) {
+      if (e.repeat || e.isComposing) return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((open) => !open);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (Date.now() < armedUntil) {
+        if (e.key === "Shift") return; // a bare modifier must not disarm the sequence
+        armedUntil = 0;
+        const href = resolveGoKey(e.key, pathRef.current);
+        if (href) {
+          e.preventDefault();
+          router.push(href);
+        }
+        return;
+      }
+      if (!e.shiftKey && e.key.toLowerCase() === "g") {
+        e.preventDefault();
+        armedUntil = Date.now() + GO_SEQUENCE_MS;
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router, setPalette]);
+}
+
+function SearchButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Search or go to…"
+      aria-keyshortcuts="Meta+K Control+K"
+      className="flex h-8 w-full items-center gap-2 rounded-[5px] border border-border bg-surface px-2 text-left hover:bg-surface-hover"
+    >
+      <SearchIcon className="size-4 shrink-0 text-fg-muted" />
+      <span className="min-w-0 flex-1 truncate text-base leading-5 text-fg-placeholder">Search or go to…</span>
+      <span className="hidden md:contents">
+        <Kbd>⌘K</Kbd>
+      </span>
+    </button>
+  );
+}
+
 export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
   const pathname = usePathname();
   const sp = useSearchParams();
   const [open, setOpen] = useState(false);
+  const [palette, setPalette] = useState(false);
   const close = () => setOpen(false);
+  useNavShortcuts(pathname, setPalette);
+  const openPalette = () => {
+    setOpen(false);
+    setPalette(true);
+  };
 
   const nav = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 px-4 py-3.5">
         <span className="flex size-6 items-center justify-center rounded-md bg-solid text-xs font-semibold text-solid-fg">L</span>
         <Link href="/" onClick={close} className="text-md font-semibold tracking-tight text-fg">life-os</Link>
+      </div>
+      <div className="px-2 pb-2">
+        <SearchButton onOpen={openPalette} />
       </div>
       <nav className="flex-1 overflow-y-auto px-2 pb-4">
         <p className="label px-2.5 pt-2">Modules</p>
@@ -103,8 +178,17 @@ export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
         >
           Menu
         </button>
-        <Link href="/" className="font-semibold tracking-tight">life-os</Link>
+        <Link href="/" className="flex-1 font-semibold tracking-tight">life-os</Link>
+        <button
+          type="button"
+          onClick={openPalette}
+          aria-label="Search or go to…"
+          className="flex size-8 items-center justify-center rounded-md border border-border text-fg-muted hover:bg-surface-hover"
+        >
+          <SearchIcon className="size-4" />
+        </button>
       </div>
+      {palette && <CommandPalette pathname={pathname} onClose={() => setPalette(false)} />}
       {open && (
         <div className="fixed inset-0 z-overlay md:hidden">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-scrim" onClick={close} />
