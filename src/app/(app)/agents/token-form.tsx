@@ -30,9 +30,9 @@ export function TokenForm({ actors }: { actors: { id: string; handle: string }[]
           </label>
         ))}
       </div>
-      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
+      {state.error && <p className="text-sm text-danger">{state.error}</p>}
       {state.token && (
-        <div className="rounded-md bg-emerald-50 p-3 text-sm dark:bg-emerald-950">
+        <div className="rounded-md bg-success-surface p-3 text-sm">
           Copy it now, it won&apos;t be shown again:
           <code className="mt-1 block break-all font-mono">{state.token}</code>
         </div>

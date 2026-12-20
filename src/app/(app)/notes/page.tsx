@@ -22,14 +22,14 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
           <button className="btn-ghost">Search</button>
         </form>
       </div>
-      {tag && <p className="text-sm">Tag: <b>#{tag}</b> · <Link href="/notes" className="text-sky-600">clear</Link></p>}
+      {tag && <p className="text-sm">Tag: <b>#{tag}</b> · <Link href="/notes" className="text-accent">clear</Link></p>}
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {rows.length === 0 && <p className="text-sm text-zinc-500">No notes yet.</p>}
+        {rows.length === 0 && <p className="text-sm text-fg-muted">No notes yet.</p>}
         {rows.map((n) => (
-          <Link key={n.id} href={`/notes/${n.id}`} className="card block hover:border-zinc-400">
+          <Link key={n.id} href={`/notes/${n.id}`} className="card block hover:border-border-strong">
             <div className="flex items-center gap-2 font-medium">{n.pinned && "📌"} {n.title}</div>
-            <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-zinc-600 dark:text-zinc-400">{n.body}</p>
-            <div className="mt-2 flex flex-wrap gap-1 text-xs text-zinc-500">
+            <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-fg-secondary">{n.body}</p>
+            <div className="mt-2 flex flex-wrap gap-1 text-xs text-fg-muted">
               {n.tags.map((t) => <span key={t}>#{t}</span>)}
               <span className="ml-auto">{fmtDateTime(n.updatedAt)}</span>
             </div>

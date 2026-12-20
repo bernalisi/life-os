@@ -119,7 +119,7 @@ life-os grows by modules: `tasks`, `notes` today; `calendar` and `finance` next.
 - **TypeScript strict**, alias `@/*` → `src/*`. **Zod** for external input (MCP tool schemas, REST bodies).
 - **Drizzle ORM + Postgres.** Production: Supabase Postgres used as plain Postgres (no Supabase-only
   APIs, so hosting stays portable). Local/tests: PGlite (embedded Postgres).
-- **Tailwind CSS v4**; shared classes `.input .btn .btn-ghost .card .label` in `globals.css`.
+- **Tailwind CSS v4** with the semantic design tokens in `src/app/globals.css` (see §6 Design).
   No UI kit, i18n library or second state library unless the task asks.
 - **IDs**: prefixed random strings (`tkt_`, `run_`, `note_`…) from `src/lib/ids.ts`. Tickets are
   shown as `T-<number>`.
@@ -130,7 +130,29 @@ life-os grows by modules: `tasks`, `notes` today; `calendar` and `finance` next.
   ticket's language.
 - Naming: kebab-case folders, camelCase TS, snake_case SQL columns (Drizzle maps them).
 
-## 6. Commands
+## 6. Design
+
+life-os uses the **same design system as restaurant-os** (Wonder design + Notion design system):
+calm, dense, warm-neutral, one accent. Follow it exactly.
+
+- **Tokens.** Every colour, radius, shadow, type size and duration comes from `src/app/globals.css`
+  (ported from restaurant-os; change tokens there first, then copy here). Use the semantic classes:
+  `bg-canvas`, `bg-surface`, `bg-surface-hover`, `text-fg`, `text-fg-secondary`, `text-fg-muted`,
+  `border-border`, `border-border-strong`, `bg-solid text-solid-fg` (primary action), `text-accent`
+  (links/active only), `*-success|warning|danger|info` (+ `-surface`, `-border`) for states,
+  `*-track-<1..36>` (+ `-surface`, `-border`, `-fg`) for categorical colour (projects, people).
+- **No raw hex and no stock Tailwind palette** (`zinc-*`, `sky-*`, `red-*`, `white`, `black`…) in
+  components. No `dark:` variants: the system is light-only for now.
+- **Shared classes**: `.input .btn .btn-ghost .card .label` in `globals.css`; status, priority and run
+  badges in `src/components/badges.tsx`. Reuse them before writing new styles. When a reusable
+  primitive is needed, put it in `src/components/ui/` modelled on restaurant-os's `src/components/ui`.
+- **Type**: Inter (via `next/font`), the compact scale in `globals.css` (`text-2xs`…`text-6xl`),
+  weights 400/500/600 only. Icons, if needed: `lucide-react`.
+- **If a token, component or pattern is missing or ambiguous, ask in the issue** — do not improvise a
+  parallel system, palette or spacing scale. UI changes need Boss's sign-off with desktop and phone
+  screenshots in the PR.
+
+## 7. Commands
 
 ```sh
 pnpm install              # keep pnpm-lock.yaml in sync
@@ -147,14 +169,14 @@ pnpm import:tickets <f>   # bulk import tickets from JSON (idempotent)
 
 With the local embedded database only one process can open it: stop `pnpm dev` before running scripts.
 
-## 7. Database
+## 8. Database
 
 - Change `src/db/schema.ts`, run `pnpm db:generate`, commit the generated files in `drizzle/`.
 - **Never edit a migration that has been applied** (anything on `development`/`main`). Add a new one.
 - Migrations are additive: new tables/columns over destructive rewrites. Data-destroying changes need Boss.
 - Prefer enforcing invariants in Postgres (unique, FK, check) and test them.
 
-## 8. Security, secrets and personal data
+## 9. Security, secrets and personal data
 
 - Never commit `.env*` (except `.env.example`), tokens, keys, or put them in logs, comments, PR text
   or agent briefs.
@@ -169,7 +191,7 @@ With the local embedded database only one process can open it: stop `pnpm dev` b
 - Do not change auth, scopes, the owner-only close rule, the dispatch retry/claim logic, or production
   config unless the task says so.
 
-## 9. Testing
+## 10. Testing
 
 - New business rules, service functions and dispatch logic get colocated Vitest tests
   (`*.test.ts`, see `src/modules/tasks/service.test.ts`, `src/dispatch/runner.test.ts`).
@@ -177,15 +199,16 @@ With the local embedded database only one process can open it: stop `pnpm dev` b
   `@/dispatch/schedule` when you don't want real dispatch.
 - Never call real providers (Anthropic, webhooks) in tests.
 
-## 10. Definition of done
+## 11. Definition of done
 
 1. `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` pass.
 2. Business rules have tests; invariants are enforced in the service or the database.
 3. The feature works on every relevant surface (UI, MCP, REST) with scopes enforced.
 4. `README.md` Status (and `docs/ARCHITECTURE.md`, `.env.example` when relevant) are updated.
-5. PR follows the template; no unrelated changes; no real personal data committed.
+5. UI uses only the design tokens (§6); UI changes include screenshots.
+6. PR follows the template; no unrelated changes; no real personal data committed.
 
-## 11. Do not
+## 12. Do not
 
 - Push to `main`, merge any PR, rewrite history or force-push shared branches.
 - Edit applied migrations.
@@ -194,5 +217,6 @@ With the local embedded database only one process can open it: stop `pnpm dev` b
 - Commit secrets or the owner's real data.
 - Let agents act irreversibly for the owner (send, sign, pay, publish) by default.
 - Add dependencies, UI kits, i18n frameworks or broad refactors the task did not ask for.
+- Use raw hex, the stock Tailwind palette or `dark:` variants in components, or invent design tokens.
 - Call real external services from tests, or skip tests/CI "to save time".
 - Invent modules, adapters or surfaces the task did not ask for.

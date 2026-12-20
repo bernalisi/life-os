@@ -20,7 +20,7 @@ function isOverdue(d: Date | null) {
 
 function Due({ date }: { date: Date | null }) {
   if (!date) return null;
-  return <span className={isOverdue(date) ? "font-medium text-red-600" : ""}>{fmtDate(date)}</span>;
+  return <span className={isOverdue(date) ? "font-medium text-danger" : ""}>{fmtDate(date)}</span>;
 }
 
 export default async function TicketsPage({ searchParams }: PageProps<"/">) {
@@ -115,11 +115,11 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
             <option key={a.id} value={a.handle}>@{a.handle}</option>
           ))}
         </select>
-        <label className="flex items-center gap-1 text-zinc-600">
+        <label className="flex items-center gap-1 text-fg-secondary">
           <input type="checkbox" name="closed" value="1" defaultChecked={closed} /> include closed
         </label>
         <button className="btn-ghost">Filter</button>
-        {overdueCount > 0 && <span className="font-medium text-red-600">{overdueCount} overdue</span>}
+        {overdueCount > 0 && <span className="font-medium text-danger">{overdueCount} overdue</span>}
         <div className="ml-auto flex gap-1">
           <Link href={qs({ view: "list" })} className={view === "list" ? "btn" : "btn-ghost"}>List</Link>
           <Link href={qs({ view: "board" })} className={view === "board" ? "btn" : "btn-ghost"}>Board</Link>
@@ -131,8 +131,8 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
           {COLUMNS.map((col) => {
             const items = rows.filter((r) => r.ticket.status === col);
             return (
-              <section key={col} className="min-h-40 rounded-lg bg-zinc-100 p-2 dark:bg-zinc-900/60">
-                <h2 className="mb-2 flex items-center justify-between px-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <section key={col} className="min-h-40 rounded-xl bg-surface-tertiary p-2">
+                <h2 className="mb-2 flex items-center justify-between px-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">
                   {STATUS_LABEL[col]} <span>{items.length}</span>
                 </h2>
                 <div className="space-y-2">
@@ -140,15 +140,15 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                     <Link
                       key={ticket.id}
                       href={`/tickets/T-${ticket.number}`}
-                      className="block rounded-md border border-zinc-200 bg-white p-2.5 text-sm shadow-sm hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900"
+                      className="block rounded-md border border-border bg-surface p-2.5 text-sm shadow-xs hover:border-border-strong"
                     >
-                      <div className="mb-1 flex items-center gap-2 text-xs text-zinc-500">
+                      <div className="mb-1 flex items-center gap-2 text-xs text-fg-muted">
                         <span className="font-mono">T-{ticket.number}</span>
                         <PriorityTag priority={ticket.priority} />
                         <span className="ml-auto"><Due date={ticket.dueAt} /></span>
                       </div>
                       <div className="font-medium leading-snug">{ticket.title}</div>
-                      <div className="mt-1 flex gap-2 text-xs text-zinc-500">
+                      <div className="mt-1 flex gap-2 text-xs text-fg-muted">
                         {prj && <span>{prj.name}</span>}
                         {a && <span className="ml-auto">{a.kind === "agent" ? "🤖" : "👤"} @{a.handle}</span>}
                       </div>
@@ -161,21 +161,21 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
         </div>
       ) : (
         <div className="space-y-4">
-          {rows.length === 0 && <p className="card text-sm text-zinc-500">No tickets.</p>}
+          {rows.length === 0 && <p className="card text-sm text-fg-muted">No tickets.</p>}
           {groupNames.map((name) => (
             <section key={name || "none"} className="card p-0">
-              <h2 className="border-b border-zinc-100 px-4 py-2 text-sm font-semibold dark:border-zinc-800">
-                {name || "No project"} <span className="font-normal text-zinc-500">· {groups.get(name)!.length}</span>
+              <h2 className="border-b border-border px-4 py-2 text-sm font-semibold">
+                {name || "No project"} <span className="font-normal text-fg-muted">· {groups.get(name)!.length}</span>
               </h2>
-              <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <div className="divide-y divide-border">
                 {groups.get(name)!.map(({ ticket, assignee: a }) => (
-                  <Link key={ticket.id} href={`/tickets/T-${ticket.number}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                    <span className="w-12 font-mono text-xs text-zinc-500">T-{ticket.number}</span>
+                  <Link key={ticket.id} href={`/tickets/T-${ticket.number}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-surface-hover">
+                    <span className="w-12 font-mono text-xs text-fg-muted">T-{ticket.number}</span>
                     <PriorityTag priority={ticket.priority} />
                     <span className="flex-1 truncate font-medium">{ticket.title}</span>
                     <StatusBadge status={ticket.status} />
-                    <span className="w-16 text-right text-xs text-zinc-500"><Due date={ticket.dueAt} /></span>
-                    <span className="w-20 truncate text-right text-xs text-zinc-500">{a ? `@${a.handle}` : ""}</span>
+                    <span className="w-16 text-right text-xs text-fg-muted"><Due date={ticket.dueAt} /></span>
+                    <span className="w-20 truncate text-right text-xs text-fg-muted">{a ? `@${a.handle}` : ""}</span>
                   </Link>
                 ))}
               </div>

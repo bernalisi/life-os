@@ -1,30 +1,804 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
+/* ---------------------------------------------------------------------------
+ * Design tokens, ported from restaurant-os (Wonder design + Notion design
+ * system). Keep the two in step: change tokens there first, then copy here.
+ *
+ * Every colour, radius, shadow and duration in the product comes from this
+ * block. Components reference the semantic names below (surface, fg-muted,
+ * border, accent…) and never a raw hex value or a stock Tailwind palette class,
+ * so the whole interface can be retuned from one place.
+ * ------------------------------------------------------------------------- */
 
 :root {
-  color-scheme: light dark;
+  /* Neutral ramp. Slightly warm so large light areas read as paper rather than
+     as a screen, and so the darkest tone never becomes pure black. */
+  --neutral-0: #ffffff;
+  --neutral-25: #fbfbfa;
+  --neutral-50: #f8f8f6;
+  --neutral-75: #f3f3f1;
+  --neutral-100: #eeeeeb;
+  --neutral-150: #e8e8e4;
+  --neutral-200: #e2e2dd;
+  --neutral-250: #d9d9d3;
+  --neutral-300: #cbcbc4;
+  --neutral-400: #a5a59b;
+  --neutral-500: #85857a;
+  --neutral-600: #6a6a60;
+  --neutral-700: #52524a;
+  --neutral-800: #3a3a33;
+  --neutral-900: #26261f;
+  --neutral-950: #1a1a15;
+
+  /* Surfaces: five steps of depth, each one only just distinguishable from the
+     one below it. Depth comes from stacking, not from contrast. */
+  --canvas: var(--neutral-75);
+  --surface: var(--neutral-0);
+  --surface-secondary: var(--neutral-50);
+  --surface-tertiary: var(--neutral-100);
+  --surface-elevated: var(--neutral-0);
+  --surface-hover: var(--neutral-100);
+  --surface-active: var(--neutral-150);
+  --surface-selected: var(--neutral-150);
+  --surface-inverse: var(--neutral-900);
+
+  /* Text hierarchy. */
+  --fg: var(--neutral-900);
+  --fg-secondary: #56564e;
+  --fg-muted: #67675f;
+  --fg-placeholder: #6e6e64;
+  --fg-disabled: #adada3;
+  --fg-inverse: #fbfbf8;
+
+  /* Lines. Thin and low contrast; a border should separate, not decorate. */
+  --border: #e5e5e0;
+  --border-strong: #d4d4cd;
+  --border-focus: #8d8d83;
+
+  /* The one chromatic accent. Reserved for links, the active navigation item
+     and selection markers; never used as a decorative fill. */
+  --accent: #c2500f;
+  --accent-strong: #a1400a;
+  --accent-muted: #e8b795;
+
+  /* Solid, high-contrast action colour: the primary button. */
+  --solid: var(--neutral-900);
+  --solid-hover: var(--neutral-800);
+  --solid-fg: #fbfbf8;
+
+  /* Semantic states. Each has a text/icon tone, a tint and a border. */
+  --success: #1a7a49;
+  --success-surface: #eaf5ef;
+  --success-border: #c4e2d1;
+  --warning: #8a6300;
+  --warning-surface: #faf3de;
+  --warning-border: #ebdcaf;
+  --danger: #b32b1e;
+  --danger-surface: #fceceb;
+  --danger-border: #f2cecb;
+  --danger-hover: #f8dedb;
+  --info: #24619f;
+  --info-surface: #ecf2fa;
+  --info-border: #cbdcf2;
+
+  --focus: #26261f;
+
+  /* Categorical palette for shifts and people. Bright and polished, with enough
+     distinct hues that neighbouring tipi di turno stay easy to tell apart. */
+  --track-1: #e85a4f;
+  --track-1-surface: #fdf2f1;
+  --track-1-border: #f9d4d1;
+  --track-1-fg: #913f37;
+  --track-2: #f07167;
+  --track-2-surface: #fef4f3;
+  --track-2-border: #fbdad7;
+  --track-2-fg: #964c45;
+  --track-3: #f4845f;
+  --track-3-surface: #fef5f2;
+  --track-3-border: #fcdfd5;
+  --track-3-fg: #985740;
+  --track-4: #f4a261;
+  --track-4-surface: #fef8f2;
+  --track-4-border: #fce7d6;
+  --track-4-fg: #8c5f3a;
+  --track-5: #e76f51;
+  --track-5-surface: #fdf3f1;
+  --track-5-border: #f9dad2;
+  --track-5-fg: #914b38;
+  --track-6: #f08c32;
+  --track-6-surface: #fef6ef;
+  --track-6-border: #fbe1ca;
+  --track-6-fg: #965c26;
+  --track-7: #e9a23b;
+  --track-7-surface: #fdf8ef;
+  --track-7-border: #f9e7cc;
+  --track-7-fg: #92692b;
+  --track-8: #e0b000;
+  --track-8-surface: #fdf9eb;
+  --track-8-border: #f7eabd;
+  --track-8-fg: #8d7109;
+  --track-9: #d4c20a;
+  --track-9-surface: #fcfaeb;
+  --track-9-border: #f4efbf;
+  --track-9-fg: #756b0d;
+  --track-10: #b5c91a;
+  --track-10-surface: #f9fbed;
+  --track-10-border: #ecf1c3;
+  --track-10-fg: #748018;
+  --track-11: #8fbf2a;
+  --track-11-surface: #f6faee;
+  --track-11-border: #e2eec8;
+  --track-11-fg: #5e7a21;
+  --track-12: #5cb82e;
+  --track-12-surface: #f2f9ee;
+  --track-12-border: #d5edc9;
+  --track-12-fg: #407624;
+  --track-13: #3db54a;
+  --track-13-surface: #eff9f1;
+  --track-13-border: #cdecd0;
+  --track-13-fg: #2e7434;
+  --track-14: #2bb56b;
+  --track-14-surface: #eef9f3;
+  --track-14-border: #c8ecd9;
+  --track-14-fg: #247447;
+  --track-15: #22b07a;
+  --track-15-surface: #edf9f4;
+  --track-15-border: #c6eadc;
+  --track-15-fg: #1f7150;
+  --track-16: #1aad8a;
+  --track-16-surface: #edf8f6;
+  --track-16-border: #c3eae1;
+  --track-16-fg: #1a6f59;
+  --track-17: #14a39a;
+  --track-17-surface: #ecf8f7;
+  --track-17-border: #c2e7e5;
+  --track-17-fg: #176962;
+  --track-18: #1a9bb0;
+  --track-18-surface: #edf7f9;
+  --track-18-border: #c3e5ea;
+  --track-18-fg: #1a656f;
+  --track-19: #2a8ec4;
+  --track-19-surface: #eef6fa;
+  --track-19-border: #c8e2f0;
+  --track-19-fg: #235d7b;
+  --track-20: #3b8fd4;
+  --track-20-surface: #eff6fc;
+  --track-20-border: #cce2f4;
+  --track-20-fg: #2d5e84;
+  --track-21: #3b7ad4;
+  --track-21-surface: #eff4fc;
+  --track-21-border: #ccdcf4;
+  --track-21-fg: #2d5284;
+  --track-22: #4a68d0;
+  --track-22-surface: #f1f3fb;
+  --track-22-border: #d0d8f3;
+  --track-22-fg: #364781;
+  --track-23: #5b5cc8;
+  --track-23-surface: #f2f2fb;
+  --track-23-border: #d4d5f1;
+  --track-23-fg: #40407d;
+  --track-24: #6f52c0;
+  --track-24-surface: #f3f1fa;
+  --track-24-border: #dad2ef;
+  --track-24-fg: #4b3a78;
+  --track-25: #8a4bb8;
+  --track-25-surface: #f6f1f9;
+  --track-25-border: #e1d0ed;
+  --track-25-fg: #5b3674;
+  --track-26: #a445a8;
+  --track-26-surface: #f8f0f8;
+  --track-26-border: #e7cfe8;
+  --track-26-fg: #6a336a;
+  --track-27: #c44090;
+  --track-27-surface: #faf0f6;
+  --track-27-border: #f0cde2;
+  --track-27-fg: #7d305c;
+  --track-28: #d6457a;
+  --track-28-surface: #fcf0f4;
+  --track-28-border: #f4cfdc;
+  --track-28-fg: #873350;
+  --track-29: #e05670;
+  --track-29-surface: #fdf1f4;
+  --track-29-border: #f7d3da;
+  --track-29-fg: #8d3d4a;
+  --track-30: #e85a8a;
+  --track-30-surface: #fdf2f6;
+  --track-30-border: #f9d4e1;
+  --track-30-fg: #913f59;
+  --track-31: #c94c5a;
+  --track-31-surface: #fbf1f2;
+  --track-31-border: #f1d0d4;
+  --track-31-fg: #80373d;
+  --track-32: #d46b2c;
+  --track-32-surface: #fcf3ee;
+  --track-32-border: #f4d9c8;
+  --track-32-fg: #864922;
+  --track-33: #5aa8e8;
+  --track-33-surface: #f2f8fd;
+  --track-33-border: #d4e8f9;
+  --track-33-fg: #3f6c8f;
+  --track-34: #7e8ae0;
+  --track-34-surface: #f5f6fd;
+  --track-34-border: #dde1f7;
+  --track-34-fg: #545b8b;
+  --track-35: #b07ad4;
+  --track-35-surface: #f9f4fc;
+  --track-35-border: #eadcf4;
+  --track-35-fg: #715284;
+  --track-36: #4dcf9a;
+  --track-36-surface: #f1fbf7;
+  --track-36-border: #d1f3e5;
+  --track-36-fg: #388362;
+
+  /* App-shell sizes from the 2-module nav (HANDOFF §2). */
+  --size-sidebar: 224px;
+  --size-rail: 56px;
+  --size-phone-header: 56px;
+  --size-bottom-bar: 64px;
+  --size-drawer: 312px;
+  --size-toolbar: 48px;
+  --size-palette: 560px;
+  --size-panel: 440px;
+  --radius-control: 5px;
+  --radius-panel: 8px;
+
+  --shadow-1: #1a1a150f;
+  --shadow-2: #1a1a151f;
+  --shadow-3: #1a1a1529;
+  --scrim: #1a1a1552;
+
+  --elevation-1: 0 1px 2px var(--shadow-1);
+  --elevation-2: 0 8px 24px -6px var(--shadow-2), 0 2px 6px -2px var(--shadow-1);
+  --elevation-3: 0 16px 44px -12px var(--shadow-3), 0 4px 10px -4px var(--shadow-1);
+
+  --z-overlay: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+  --z-palette: 70;
+
+  /* Wonder --ds-ops-* names, mapped onto the repo tokens. */
+  --ds-ops-color-canvas: var(--canvas);
+  --ds-ops-color-surface: var(--surface);
+  --ds-ops-color-surface-secondary: var(--surface-secondary);
+  --ds-ops-color-surface-hover: var(--surface-hover);
+  --ds-ops-color-surface-selected: var(--surface-selected);
+  --ds-ops-color-surface-inverse: var(--surface-inverse);
+  --ds-ops-color-fg: var(--fg);
+  --ds-ops-color-fg-secondary: var(--fg-secondary);
+  --ds-ops-color-fg-muted: var(--fg-muted);
+  --ds-ops-color-fg-placeholder: var(--fg-placeholder);
+  --ds-ops-color-fg-inverse: var(--fg-inverse);
+  --ds-ops-color-border: var(--border);
+  --ds-ops-color-border-strong: var(--border-strong);
+  --ds-ops-color-focus: var(--focus);
+  --ds-ops-color-solid: var(--solid);
+  --ds-ops-color-accent-strong: var(--accent-strong);
+  --ds-ops-color-scrim: var(--scrim);
+  --ds-ops-color-shadow-1: var(--shadow-1);
+  --ds-ops-color-shadow-2: var(--shadow-2);
+  --ds-ops-color-shadow-3: var(--shadow-3);
+  --ds-ops-size-sidebar: var(--size-sidebar);
+  --ds-ops-size-rail: var(--size-rail);
+  --ds-ops-size-phone-header: var(--size-phone-header);
+  --ds-ops-size-bottom-bar: var(--size-bottom-bar);
+  --ds-ops-size-drawer: var(--size-drawer);
+  --ds-ops-size-toolbar: var(--size-toolbar);
+  --ds-ops-size-palette: var(--size-palette);
+  --ds-ops-size-panel: var(--size-panel);
+  --ds-ops-radius-control: var(--radius-control);
+  --ds-ops-radius-panel: var(--radius-panel);
+  --ds-ops-font-sans: var(--font-inter, ui-sans-serif), system-ui, sans-serif;
 }
 
-body {
-  @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+@custom-variant fine-hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
 }
 
-.input {
-  @apply w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-900;
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-tertiary: var(--surface-tertiary);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-surface-selected: var(--surface-selected);
+  --color-surface-inverse: var(--surface-inverse);
+
+  --color-fg: var(--fg);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-placeholder: var(--fg-placeholder);
+  --color-fg-disabled: var(--fg-disabled);
+  --color-fg-inverse: var(--fg-inverse);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-focus: var(--border-focus);
+
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-muted: var(--accent-muted);
+
+  --color-solid: var(--solid);
+  --color-solid-hover: var(--solid-hover);
+  --color-solid-fg: var(--solid-fg);
+
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-border: var(--warning-border);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --color-danger-border: var(--danger-border);
+  --color-danger-hover: var(--danger-hover);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
+  --color-info-border: var(--info-border);
+
+  --color-focus: var(--focus);
+
+  --color-track-1: var(--track-1);
+  --color-track-1-surface: var(--track-1-surface);
+  --color-track-1-border: var(--track-1-border);
+  --color-track-1-fg: var(--track-1-fg);
+  --color-track-2: var(--track-2);
+  --color-track-2-surface: var(--track-2-surface);
+  --color-track-2-border: var(--track-2-border);
+  --color-track-2-fg: var(--track-2-fg);
+  --color-track-3: var(--track-3);
+  --color-track-3-surface: var(--track-3-surface);
+  --color-track-3-border: var(--track-3-border);
+  --color-track-3-fg: var(--track-3-fg);
+  --color-track-4: var(--track-4);
+  --color-track-4-surface: var(--track-4-surface);
+  --color-track-4-border: var(--track-4-border);
+  --color-track-4-fg: var(--track-4-fg);
+  --color-track-5: var(--track-5);
+  --color-track-5-surface: var(--track-5-surface);
+  --color-track-5-border: var(--track-5-border);
+  --color-track-5-fg: var(--track-5-fg);
+  --color-track-6: var(--track-6);
+  --color-track-6-surface: var(--track-6-surface);
+  --color-track-6-border: var(--track-6-border);
+  --color-track-6-fg: var(--track-6-fg);
+  --color-track-7: var(--track-7);
+  --color-track-7-surface: var(--track-7-surface);
+  --color-track-7-border: var(--track-7-border);
+  --color-track-7-fg: var(--track-7-fg);
+  --color-track-8: var(--track-8);
+  --color-track-8-surface: var(--track-8-surface);
+  --color-track-8-border: var(--track-8-border);
+  --color-track-8-fg: var(--track-8-fg);
+  --color-track-9: var(--track-9);
+  --color-track-9-surface: var(--track-9-surface);
+  --color-track-9-border: var(--track-9-border);
+  --color-track-9-fg: var(--track-9-fg);
+  --color-track-10: var(--track-10);
+  --color-track-10-surface: var(--track-10-surface);
+  --color-track-10-border: var(--track-10-border);
+  --color-track-10-fg: var(--track-10-fg);
+  --color-track-11: var(--track-11);
+  --color-track-11-surface: var(--track-11-surface);
+  --color-track-11-border: var(--track-11-border);
+  --color-track-11-fg: var(--track-11-fg);
+  --color-track-12: var(--track-12);
+  --color-track-12-surface: var(--track-12-surface);
+  --color-track-12-border: var(--track-12-border);
+  --color-track-12-fg: var(--track-12-fg);
+  --color-track-13: var(--track-13);
+  --color-track-13-surface: var(--track-13-surface);
+  --color-track-13-border: var(--track-13-border);
+  --color-track-13-fg: var(--track-13-fg);
+  --color-track-14: var(--track-14);
+  --color-track-14-surface: var(--track-14-surface);
+  --color-track-14-border: var(--track-14-border);
+  --color-track-14-fg: var(--track-14-fg);
+  --color-track-15: var(--track-15);
+  --color-track-15-surface: var(--track-15-surface);
+  --color-track-15-border: var(--track-15-border);
+  --color-track-15-fg: var(--track-15-fg);
+  --color-track-16: var(--track-16);
+  --color-track-16-surface: var(--track-16-surface);
+  --color-track-16-border: var(--track-16-border);
+  --color-track-16-fg: var(--track-16-fg);
+  --color-track-17: var(--track-17);
+  --color-track-17-surface: var(--track-17-surface);
+  --color-track-17-border: var(--track-17-border);
+  --color-track-17-fg: var(--track-17-fg);
+  --color-track-18: var(--track-18);
+  --color-track-18-surface: var(--track-18-surface);
+  --color-track-18-border: var(--track-18-border);
+  --color-track-18-fg: var(--track-18-fg);
+  --color-track-19: var(--track-19);
+  --color-track-19-surface: var(--track-19-surface);
+  --color-track-19-border: var(--track-19-border);
+  --color-track-19-fg: var(--track-19-fg);
+  --color-track-20: var(--track-20);
+  --color-track-20-surface: var(--track-20-surface);
+  --color-track-20-border: var(--track-20-border);
+  --color-track-20-fg: var(--track-20-fg);
+  --color-track-21: var(--track-21);
+  --color-track-21-surface: var(--track-21-surface);
+  --color-track-21-border: var(--track-21-border);
+  --color-track-21-fg: var(--track-21-fg);
+  --color-track-22: var(--track-22);
+  --color-track-22-surface: var(--track-22-surface);
+  --color-track-22-border: var(--track-22-border);
+  --color-track-22-fg: var(--track-22-fg);
+  --color-track-23: var(--track-23);
+  --color-track-23-surface: var(--track-23-surface);
+  --color-track-23-border: var(--track-23-border);
+  --color-track-23-fg: var(--track-23-fg);
+  --color-track-24: var(--track-24);
+  --color-track-24-surface: var(--track-24-surface);
+  --color-track-24-border: var(--track-24-border);
+  --color-track-24-fg: var(--track-24-fg);
+  --color-track-25: var(--track-25);
+  --color-track-25-surface: var(--track-25-surface);
+  --color-track-25-border: var(--track-25-border);
+  --color-track-25-fg: var(--track-25-fg);
+  --color-track-26: var(--track-26);
+  --color-track-26-surface: var(--track-26-surface);
+  --color-track-26-border: var(--track-26-border);
+  --color-track-26-fg: var(--track-26-fg);
+  --color-track-27: var(--track-27);
+  --color-track-27-surface: var(--track-27-surface);
+  --color-track-27-border: var(--track-27-border);
+  --color-track-27-fg: var(--track-27-fg);
+  --color-track-28: var(--track-28);
+  --color-track-28-surface: var(--track-28-surface);
+  --color-track-28-border: var(--track-28-border);
+  --color-track-28-fg: var(--track-28-fg);
+  --color-track-29: var(--track-29);
+  --color-track-29-surface: var(--track-29-surface);
+  --color-track-29-border: var(--track-29-border);
+  --color-track-29-fg: var(--track-29-fg);
+  --color-track-30: var(--track-30);
+  --color-track-30-surface: var(--track-30-surface);
+  --color-track-30-border: var(--track-30-border);
+  --color-track-30-fg: var(--track-30-fg);
+  --color-track-31: var(--track-31);
+  --color-track-31-surface: var(--track-31-surface);
+  --color-track-31-border: var(--track-31-border);
+  --color-track-31-fg: var(--track-31-fg);
+  --color-track-32: var(--track-32);
+  --color-track-32-surface: var(--track-32-surface);
+  --color-track-32-border: var(--track-32-border);
+  --color-track-32-fg: var(--track-32-fg);
+  --color-track-33: var(--track-33);
+  --color-track-33-surface: var(--track-33-surface);
+  --color-track-33-border: var(--track-33-border);
+  --color-track-33-fg: var(--track-33-fg);
+  --color-track-34: var(--track-34);
+  --color-track-34-surface: var(--track-34-surface);
+  --color-track-34-border: var(--track-34-border);
+  --color-track-34-fg: var(--track-34-fg);
+  --color-track-35: var(--track-35);
+  --color-track-35-surface: var(--track-35-surface);
+  --color-track-35-border: var(--track-35-border);
+  --color-track-35-fg: var(--track-35-fg);
+  --color-track-36: var(--track-36);
+  --color-track-36-surface: var(--track-36-surface);
+  --color-track-36-border: var(--track-36-border);
+  --color-track-36-fg: var(--track-36-fg);
+
+  --color-scrim: var(--scrim);
+  --shadow-elevation-1: var(--elevation-1);
+  --shadow-elevation-2: var(--elevation-2);
+  --shadow-elevation-3: var(--elevation-3);
+  --z-index-overlay: var(--z-overlay);
+  --z-index-dialog: var(--z-dialog);
+  --z-index-toast: var(--z-toast);
+  --z-index-palette: var(--z-palette);
 }
-.btn {
-  @apply inline-flex items-center justify-center gap-1 rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300;
+
+@theme {
+  /* Inter is self-hosted via next/font onto --font-inter / --ds-ops-font-sans. */
+  --font-sans: var(--ds-ops-font-sans);
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+
+  /* A compact type scale. Product UI lives between 11px and 15px; the larger
+     steps exist for page titles and the wall-mounted clock, nothing else. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 0.875rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-md: 0.9375rem;
+  --text-md--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.125rem;
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.25rem;
+  --text-2xl--line-height: 1.75rem;
+  --text-3xl: 1.5rem;
+  --text-3xl--line-height: 1.875rem;
+  --text-4xl: 1.875rem;
+  --text-4xl--line-height: 2.25rem;
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: 1;
+  --text-6xl: 3.25rem;
+  --text-6xl--line-height: 1;
+
+  /* Three weights only. `font-bold` deliberately resolves to semibold so a
+     stray bold can never break the rhythm of a dense screen. */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+
+  --tracking-tight: -0.012em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.02em;
+  --tracking-wider: 0.045em;
+  --tracking-widest: 0.08em;
+
+  /* Restrained radii: a tool, not an app icon. */
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.1875rem;
+  --radius-md: 0.3125rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.75rem;
+  --radius-4xl: 1rem;
+
+  /* Elevation is a last resort; these stay soft enough to read as a lifted
+     edge rather than as a drop shadow. */
+  --shadow-2xs: 0 1px 1px rgb(26 26 21 / 0.04);
+  --shadow-xs: 0 1px 2px rgb(26 26 21 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(26 26 21 / 0.06), 0 1px 1px rgb(26 26 21 / 0.03);
+  --shadow-md: 0 2px 6px -1px rgb(26 26 21 / 0.08), 0 1px 2px rgb(26 26 21 / 0.04);
+  --shadow-lg: 0 8px 24px -6px rgb(26 26 21 / 0.12), 0 2px 6px -2px rgb(26 26 21 / 0.06);
+  --shadow-xl: 0 12px 32px -8px rgb(26 26 21 / 0.14), 0 3px 8px -3px rgb(26 26 21 / 0.06);
+  --shadow-2xl: 0 16px 44px -12px rgb(26 26 21 / 0.16), 0 4px 10px -4px rgb(26 26 21 / 0.06);
+
+  /* Motion is feedback, not choreography. */
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+  --ease-out-quick: cubic-bezier(0.2, 0, 0.2, 1);
 }
-.btn-ghost {
-  @apply inline-flex items-center justify-center gap-1 rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800;
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html {
+    background-color: var(--canvas);
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* iOS date/time controls have a native min-content width that blows 1fr
+     tracks past the sheet. Reset that so two columns stay inside px-4. */
+  input[type="date"],
+  input[type="time"] {
+    -webkit-appearance: none;
+    min-width: 0;
+  }
+
+  input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
+  /* The classic hand pointer on anything you can click. Disabled and text
+     fields keep the platform cursor so they never look actionable. */
+  :where(
+    a[href],
+    button,
+    summary,
+    select,
+    label:has(:is(input[type="checkbox"], input[type="radio"], input[type="file"])),
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="file"],
+    input[type="color"],
+    input[type="range"],
+    input[type="button"],
+    input[type="submit"],
+    input[type="reset"],
+    input[type="image"],
+    [role="button"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="link"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="combobox"]
+  ):not(:disabled):not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: #e6ded6;
+    color: var(--fg);
+  }
+
+  ::placeholder {
+    color: var(--fg-placeholder);
+  }
+
+  /* One focus treatment for the whole product: a thin, offset ring in the text
+     colour. Controls that own their focus styling opt out with `outline-none`. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+    font-size: 0.925em;
+  }
+
+  /* Slim, self-effacing scrollbars, like an editor gutter. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--neutral-300) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--neutral-300);
+    background-clip: content-box;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--neutral-400);
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
-.card {
-  @apply rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900;
+
+/* ---------------------------------------------------------------------------
+ * Motion. Short, small, and only where it explains a state change.
+ * ------------------------------------------------------------------------- */
+
+@keyframes ds-overlay-in {
+  from {
+    opacity: 0;
+  }
 }
-.label {
-  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-zinc-500;
+
+@keyframes ds-overlay-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-dialog-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-dialog-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes ds-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@utility animate-overlay {
+  &[data-state="open"] {
+    animation: ds-overlay-in 120ms var(--ease-out-quick);
+  }
+  &[data-state="closed"] {
+    animation: ds-overlay-out 100ms var(--ease-out-quick);
+  }
+}
+
+@utility animate-dialog {
+  &[data-state="open"] {
+    animation: ds-dialog-in 120ms var(--ease-out-quick);
+  }
+  &[data-state="closed"] {
+    animation: ds-dialog-out 100ms var(--ease-out-quick);
+  }
+}
+
+@utility animate-pop {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-tooltip-content-transform-origin, center));
+  &[data-state="open"],
+  &[data-state="delayed-open"] {
+    animation: ds-pop-in 110ms var(--ease-out-quick);
+  }
+  &[data-state="closed"] {
+    animation: ds-pop-out 80ms var(--ease-out-quick);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * life-os shared control classes. Built only from the semantic tokens above.
+ * ------------------------------------------------------------------------- */
+
+@layer components {
+  .input {
+    @apply w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-border-focus;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1 rounded-md bg-solid px-3 py-1.5 text-sm font-medium text-solid-fg hover:bg-solid-hover disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1 rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-fg hover:bg-surface-hover disabled:opacity-50;
+  }
+  .card {
+    @apply rounded-xl border border-border bg-surface p-4;
+  }
+  .label {
+    @apply mb-1 block text-2xs font-medium uppercase tracking-wider text-fg-muted;
+  }
 }

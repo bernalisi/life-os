@@ -70,7 +70,7 @@ Adding a provider = one file implementing `Adapter { dispatch, reconcile?, cance
 - **Postgres + Drizzle ORM**: typed SQL, plain migrations, no vendor lock-in. PGlite (embedded Postgres) for zero-setup local dev.
 - **MCP TypeScript SDK**, Streamable HTTP, stateless, so it runs on serverless.
 - **Anthropic TypeScript SDK** for Claude Managed Agents.
-- Tailwind CSS v4.
+- Tailwind CSS v4 with semantic design tokens shared with restaurant-os (Wonder + Notion design system); see AGENTS.md §6.
 
 ## Hosting
 

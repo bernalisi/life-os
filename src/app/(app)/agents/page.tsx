@@ -21,8 +21,8 @@ export default async function AgentsPage() {
     <div className="space-y-8">
       <section className="card space-y-1 text-sm">
         <h2 className="font-semibold">Connect an agent over MCP</h2>
-        <p>Endpoint: <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{appUrl()}/api/mcp</code> · header <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">Authorization: Bearer &lt;token&gt;</code></p>
-        <p className="text-zinc-500">Each agent gets its own token, so every action is attributed and scoped. Tokens are shown once.</p>
+        <p>Endpoint: <code className="rounded bg-surface-tertiary px-1">{appUrl()}/api/mcp</code> · header <code className="rounded bg-surface-tertiary px-1">Authorization: Bearer &lt;token&gt;</code></p>
+        <p className="text-fg-muted">Each agent gets its own token, so every action is attributed and scoped. Tokens are shown once.</p>
       </section>
 
       <section className="space-y-3">
@@ -53,19 +53,19 @@ export default async function AgentsPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">API tokens</h2>
         <TokenForm actors={people.map((a) => ({ id: a.id, handle: a.handle }))} />
-        <div className="card divide-y divide-zinc-100 p-0 text-sm dark:divide-zinc-800">
-          {tokens.length === 0 && <p className="p-4 text-zinc-500">No tokens.</p>}
+        <div className="card divide-y divide-border p-0 text-sm">
+          {tokens.length === 0 && <p className="p-4 text-fg-muted">No tokens.</p>}
           {tokens.map(({ token: t, actor }) => (
             <div key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
               <span className="font-mono text-xs">{t.prefix}…</span>
               <span>@{actor.handle}</span>
-              <span className="text-zinc-500">{t.name}</span>
-              <span className="text-xs text-zinc-500">{t.scopes.join(" ")}</span>
-              <span className="ml-auto text-xs text-zinc-500">{t.lastUsedAt ? `used ${fmtDateTime(t.lastUsedAt)}` : "never used"}</span>
+              <span className="text-fg-muted">{t.name}</span>
+              <span className="text-xs text-fg-muted">{t.scopes.join(" ")}</span>
+              <span className="ml-auto text-xs text-fg-muted">{t.lastUsedAt ? `used ${fmtDateTime(t.lastUsedAt)}` : "never used"}</span>
               {t.revokedAt ? (
-                <span className="text-xs text-red-600">revoked</span>
+                <span className="text-xs text-danger">revoked</span>
               ) : (
-                <form action={revokeTokenAction.bind(null, t.id)}><button className="text-xs text-red-600 hover:underline">Revoke</button></form>
+                <form action={revokeTokenAction.bind(null, t.id)}><button className="text-xs text-danger hover:underline">Revoke</button></form>
               )}
             </div>
           ))}

@@ -22,6 +22,8 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
 - **MCP server** (`/api/mcp`, 16 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
 - **Notes**: markdown notes, tags, pinning, links to tickets.
 - **Ops**: owner password login, agents & tokens page, bulk ticket import, Vercel cron / Cloud Run Dockerfile.
+- **Design**: same design system as restaurant-os (Wonder + Notion): semantic tokens in `src/app/globals.css`,
+  Inter, light theme. Rules in AGENTS.md §6.
 - **Quality**: lint (incl. module boundaries), typecheck, 13 Vitest tests on an in-memory Postgres.
 
 **Not verified yet**

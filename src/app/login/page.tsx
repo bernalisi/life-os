@@ -13,7 +13,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <label className="label" htmlFor="password">Password</label>
           <input id="password" name="password" type="password" className="input" autoFocus required />
         </div>
-        {error && <p className="text-sm text-red-600">Wrong password.</p>}
+        {error && <p className="text-sm text-danger">Wrong password.</p>}
         <button className="btn w-full">Sign in</button>
       </form>
     </main>

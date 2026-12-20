@@ -18,9 +18,9 @@ import {
 
 const COMMENT_STYLE = {
   comment: "",
-  question: "border-l-4 border-amber-400 pl-3",
-  result: "border-l-4 border-emerald-500 pl-3",
-  system: "text-zinc-500 italic",
+  question: "border-l-4 border-warning pl-3",
+  result: "border-l-4 border-success pl-3",
+  system: "text-fg-muted italic",
 } as const;
 
 export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">) {
@@ -44,7 +44,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="space-y-6">
-        <div className="flex items-center gap-3 text-sm text-zinc-500">
+        <div className="flex items-center gap-3 text-sm text-fg-muted">
           <Link href="/" className="hover:underline">Tickets</Link> / <span className="font-mono">{key}</span>
           <StatusBadge status={ticket.status} />
           {ticket.status === "review" && (
@@ -101,10 +101,10 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">
           <section className="card space-y-3">
             <h2 className="font-semibold">Deliverables</h2>
             {d.deliverables.map((x) => (
-              <div key={x.id} className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+              <div key={x.id} className="rounded-md border border-border p-3">
                 <div className="mb-1 flex items-center gap-2 text-sm font-medium">
-                  {x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="text-sky-600 hover:underline">{x.title} ↗</a> : x.title}
-                  <span className="ml-auto text-xs font-normal text-zinc-500">{fmtDateTime(x.createdAt)}</span>
+                  {x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="text-accent hover:underline">{x.title} ↗</a> : x.title}
+                  <span className="ml-auto text-xs font-normal text-fg-muted">{fmtDateTime(x.createdAt)}</span>
                 </div>
                 {x.content && <pre className="max-h-96 overflow-auto whitespace-pre-wrap font-sans text-sm">{x.content}</pre>}
               </div>
@@ -114,10 +114,10 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">
 
         <section className="card space-y-4">
           <h2 className="font-semibold">Discussion</h2>
-          {d.comments.length === 0 && <p className="text-sm text-zinc-500">No comments yet.</p>}
+          {d.comments.length === 0 && <p className="text-sm text-fg-muted">No comments yet.</p>}
           {d.comments.map(({ comment: c, author }) => (
             <div key={c.id} className={`text-sm ${COMMENT_STYLE[c.kind]}`}>
-              <div className="mb-0.5 text-xs text-zinc-500">
+              <div className="mb-0.5 text-xs text-fg-muted">
                 <b>{author ? `@${author.handle}` : "system"}</b> · {fmtDateTime(c.createdAt)}
                 {c.kind !== "comment" && <span className="ml-1 uppercase">· {c.kind}</span>}
               </div>
@@ -145,29 +145,29 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">
           </select>
           <textarea name="instructions" rows={3} className="input" placeholder="Instructions for this run (optional)" />
           <button className="btn w-full">{d.assignee ? "Re-assign / re-dispatch" : "Assign"}</button>
-          <p className="text-xs text-zinc-500">Assigning to an agent pushes the work to it now. Re-assigning cancels open runs.</p>
+          <p className="text-xs text-fg-muted">Assigning to an agent pushes the work to it now. Re-assigning cancels open runs.</p>
         </form>
 
         <section className="card space-y-3">
           <h2 className="label">Agent runs</h2>
-          {d.runs.length === 0 && <p className="text-sm text-zinc-500">None.</p>}
+          {d.runs.length === 0 && <p className="text-sm text-fg-muted">None.</p>}
           {d.runs.map(({ run, agent }) => (
-            <div key={run.id} className="space-y-1 border-b border-zinc-100 pb-2 text-sm last:border-0 dark:border-zinc-800">
+            <div key={run.id} className="space-y-1 border-b border-border pb-2 text-sm last:border-0">
               <div className="flex items-center gap-2">
                 <span>🤖 @{agent.handle}</span>
                 <span className="ml-auto"><RunStatusTag status={run.status} /></span>
               </div>
-              <div className="font-mono text-[11px] text-zinc-500">{run.id} · {fmtDateTime(run.createdAt)}</div>
+              <div className="font-mono text-[11px] text-fg-muted">{run.id} · {fmtDateTime(run.createdAt)}</div>
               {run.summary && <p className="text-xs">{run.summary}</p>}
-              {run.lastError && <p className="text-xs text-red-600">{run.lastError} (attempt {run.attempts})</p>}
+              {run.lastError && <p className="text-xs text-danger">{run.lastError} (attempt {run.attempts})</p>}
               <div className="flex gap-2 text-xs">
-                {run.externalUrl && <a href={run.externalUrl} target="_blank" rel="noreferrer" className="text-sky-600 hover:underline">Open session ↗</a>}
+                {run.externalUrl && <a href={run.externalUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">Open session ↗</a>}
                 {TERMINAL_RUN_STATUSES.includes(run.status) ? (
                   run.status !== "succeeded" && (
-                    <form action={retryRunAction.bind(null, key, run.id)}><button className="text-sky-600 hover:underline">Retry</button></form>
+                    <form action={retryRunAction.bind(null, key, run.id)}><button className="text-accent hover:underline">Retry</button></form>
                   )
                 ) : (
-                  <form action={cancelRunAction.bind(null, key, run.id)}><button className="text-red-600 hover:underline">Cancel</button></form>
+                  <form action={cancelRunAction.bind(null, key, run.id)}><button className="text-danger hover:underline">Cancel</button></form>
                 )}
               </div>
             </div>
@@ -177,7 +177,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">
         <section className="card space-y-1.5">
           <h2 className="label">Activity</h2>
           {d.activity.map(({ activity: a, actor }) => (
-            <div key={a.id} className="text-xs text-zinc-500">
+            <div key={a.id} className="text-xs text-fg-muted">
               <b>{actor ? `@${actor.handle}` : "system"}</b> {a.action.replaceAll("_", " ")} · {fmtDateTime(a.createdAt)}
             </div>
           ))}

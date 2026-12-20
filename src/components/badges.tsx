@@ -1,13 +1,13 @@
 import type { Priority, RunStatus, TicketStatus } from "@/db/schema";
 
 const STATUS_STYLE: Record<TicketStatus, string> = {
-  inbox: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
-  todo: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-  in_progress: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300",
-  waiting: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  review: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  done: "bg-zinc-100 text-zinc-500 line-through dark:bg-zinc-800",
-  cancelled: "bg-zinc-100 text-zinc-400 line-through dark:bg-zinc-800",
+  inbox: "bg-surface-tertiary text-fg-secondary",
+  todo: "bg-info-surface text-info",
+  in_progress: "bg-track-24-surface text-track-24-fg",
+  waiting: "bg-warning-surface text-warning",
+  review: "bg-success-surface text-success",
+  done: "bg-surface-tertiary text-fg-muted line-through",
+  cancelled: "bg-surface-tertiary text-fg-disabled line-through",
 };
 
 export const STATUS_LABEL: Record<TicketStatus, string> = {
@@ -25,10 +25,10 @@ export function StatusBadge({ status }: { status: TicketStatus }) {
 }
 
 const PRIORITY_STYLE: Record<Priority, string> = {
-  urgent: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
-  high: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
-  normal: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
-  low: "bg-zinc-100 text-zinc-400 dark:bg-zinc-800",
+  urgent: "bg-danger-surface text-danger",
+  high: "bg-warning-surface text-warning",
+  normal: "bg-surface-tertiary text-fg-secondary",
+  low: "bg-surface-tertiary text-fg-muted",
 };
 
 export const PRIORITY_LABEL: Record<Priority, string> = { urgent: "P1", high: "P2", normal: "P3", low: "P4" };
@@ -44,14 +44,14 @@ export function PriorityTag({ priority }: { priority: Priority }) {
 }
 
 const RUN_STYLE: Record<RunStatus, string> = {
-  queued: "text-zinc-500",
-  dispatching: "text-zinc-500",
-  dispatched: "text-sky-600",
-  running: "text-violet-600",
-  needs_input: "text-amber-600",
-  succeeded: "text-emerald-600",
-  failed: "text-red-600",
-  cancelled: "text-zinc-400",
+  queued: "text-fg-muted",
+  dispatching: "text-fg-muted",
+  dispatched: "text-info",
+  running: "text-track-24-fg",
+  needs_input: "text-warning",
+  succeeded: "text-success",
+  failed: "text-danger",
+  cancelled: "text-fg-disabled",
 };
 
 export function RunStatusTag({ status }: { status: RunStatus }) {
