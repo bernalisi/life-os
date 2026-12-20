@@ -16,12 +16,15 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
 - **Tickets**: projects (by company / area), P1–P4 priorities, due dates with overdue highlighting, statuses
   `inbox → todo → in_progress → waiting → review → done`, comments, deliverables, activity log.
   List view grouped by project (default) and board view; filter by project, assignee, text.
+  On the board, drag a card to another column to change its status (optimistic, snaps back on error).
   Clicking a ticket opens it in a side panel (`/?t=T-12`, Esc closes); `/tickets/T-12` is the full page.
 - **Agents & push dispatch**: assigning a ticket to an agent queues a run and pushes it immediately, with retries
   and a cron sweeper. Adapters: Claude Managed Agents, signed webhook (Grok bot / any endpoint), MCP inbox (pull).
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
 - **MCP server** (`/api/mcp`, 16 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
 - **Notes**: markdown notes, tags, pinning, links to tickets.
+- **Navigation**: left sidebar, one entry per module (Tasks, Notes; Finance "Soon"), the active module's pages
+  nested under it; core pages (Agents & tokens) under "System". Config in `src/app/(app)/nav.ts`; drawer on phones.
 - **Ops**: owner password login, agents & tokens page, bulk ticket import, Vercel cron / Cloud Run Dockerfile.
 - **Design**: same design system as restaurant-os (Wonder + Notion): semantic tokens in `src/app/globals.css`,
   Inter, light theme. Rules in AGENTS.md §6.
