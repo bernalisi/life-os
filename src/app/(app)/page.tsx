@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ActorTag, providerOf } from "@/components/actor-icon";
+import { ActorTag, isAvailableProvider, providerOf } from "@/components/actor-icon";
+import { ActorSelect } from "@/components/actor-select";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { actors, type TicketStatus } from "@/db/schema";
@@ -100,12 +101,23 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
         <input type="hidden" name="view" value={view} />
         {project && <input type="hidden" name="project" value={project} />}
         <input name="q" defaultValue={q} placeholder="Search…" className="input max-w-xs" />
-        <select name="assignee" defaultValue={assignee ?? ""} className="input max-w-48">
-          <option value="">Anyone</option>
-          {people.map((a) => (
-            <option key={a.id} value={a.handle}>@{a.handle}</option>
-          ))}
-        </select>
+        <ActorSelect
+          name="assignee"
+          label="Assignee"
+          defaultValue={assignee ?? ""}
+          autoSubmit
+          className="w-44"
+          options={[
+            { value: "", label: "Anyone" },
+            ...people.map((a) => ({
+              value: a.handle,
+              label: `@${a.handle}`,
+              kind: a.kind,
+              provider: providerOf(a),
+              unavailable: !isAvailableProvider(providerOf(a)),
+            })),
+          ]}
+        />
         <label className="flex items-center gap-1 text-fg-secondary">
           <input type="checkbox" name="closed" value="1" defaultChecked={closed} /> include closed
         </label>
