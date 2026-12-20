@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { MODULE_NAV, SYSTEM_NAV, type NavModule, type NavPage } from "./nav";
+import { useEffect, useState } from "react";
+import { MODULE_NAV, SIDEBAR_COOKIE, SYSTEM_NAV, type NavModule, type NavPage } from "./nav";
 
 function moduleActive(m: NavModule, pathname: string) {
   return m.paths.some((p) => (p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(`${p}/`)));
@@ -65,17 +65,50 @@ function ModuleItem({ m, pathname, sp, onNavigate }: { m: NavModule; pathname: s
   );
 }
 
-export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
+function isTyping(t: EventTarget | null) {
+  const el = t as HTMLElement | null;
+  return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+}
+
+export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNode; initialCollapsed: boolean }) {
   const pathname = usePathname();
   const sp = useSearchParams();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
   const close = () => setOpen(false);
+
+  const toggleCollapsed = () =>
+    setCollapsed((c) => {
+      document.cookie = `${SIDEBAR_COOKIE}=${c ? "expanded" : "collapsed"}; path=/; max-age=31536000; samesite=lax`;
+      return !c;
+    });
+
+  // "[" toggles the sidebar (desktop: collapse/expand, phone: the drawer), unless typing in a field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
+      e.preventDefault();
+      if (window.matchMedia("(min-width: 48rem)").matches) toggleCollapsed();
+      else setOpen((o) => !o);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const nav = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 px-4 py-3.5">
         <span className="flex size-6 items-center justify-center rounded-md bg-solid text-xs font-semibold text-solid-fg">L</span>
         <Link href="/" onClick={close} className="text-md font-semibold tracking-tight text-fg">life-os</Link>
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          className="ml-auto hidden rounded-md px-1.5 py-0.5 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg md:block"
+          aria-label="Collapse sidebar"
+          title="Collapse sidebar ( [ )"
+        >
+          «
+        </button>
       </div>
       <nav className="flex-1 overflow-y-auto px-2 pb-4">
         <p className="label px-2.5 pt-2">Modules</p>
@@ -111,8 +144,22 @@ export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
           <aside className="absolute inset-y-0 left-0 w-64 border-r border-border bg-surface-secondary shadow-elevation-3">{nav}</aside>
         </div>
       )}
-      {/* desktop: fixed sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-border bg-surface-secondary md:block">{nav}</aside>
+      {/* desktop: fixed sidebar, collapsible with "[" */}
+      {collapsed ? (
+        <div className="sticky top-0 hidden h-screen shrink-0 border-r border-border bg-surface-secondary px-1.5 py-3 md:block">
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            className="rounded-md px-1.5 py-0.5 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Expand sidebar"
+            title="Expand sidebar ( [ )"
+          >
+            »
+          </button>
+        </div>
+      ) : (
+        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-border bg-surface-secondary md:block">{nav}</aside>
+      )}
     </>
   );
 }
