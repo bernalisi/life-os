@@ -12,6 +12,7 @@ import * as tasks from "@/modules/tasks/service";
 import * as notes from "@/modules/notes/service";
 import { cancelRun, retryRun } from "@/dispatch/runner";
 import { newId } from "@/lib/ids";
+import { AppError } from "@/lib/errors";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const oneOf = <T extends string>(v: string, list: readonly T[]) => (list as readonly string[]).includes(v) ? (v as T) : undefined;
@@ -58,6 +59,21 @@ export async function setStatusAction(ref: string, status: TicketStatus) {
   await tasks.updateTicket(db, p, ref, { status });
   revalidatePath(`/tickets/${ref}`);
   revalidatePath("/");
+}
+
+/** Board drag and drop: returns expected errors instead of throwing so the card can snap back. */
+export async function moveTicketAction(ref: string, status: TicketStatus): Promise<{ error?: string }> {
+  const { db, p } = await ctx();
+  if (!oneOf<TicketStatus>(status, TICKET_STATUSES)) return { error: "Unknown status" };
+  try {
+    await tasks.updateTicket(db, p, ref, { status });
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath(`/tickets/${ref}`);
+  revalidatePath("/");
+  return {};
 }
 
 export async function assignAction(ref: string, f: FormData) {

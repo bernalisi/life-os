@@ -6,6 +6,7 @@ import { requireOwner } from "@/modules/core/session";
 import { listProjects, listTickets } from "@/modules/tasks/service";
 import { StatusBadge, PriorityTag, PRIORITY_OPTION, STATUS_LABEL, fmtDate } from "@/components/badges";
 import { createTicketAction } from "./actions";
+import { TicketBoard } from "./ticket-board";
 
 const COLUMNS: TicketStatus[] = ["inbox", "todo", "in_progress", "waiting", "review"];
 
@@ -127,38 +128,34 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
       </form>
 
       {view === "board" ? (
-        <div className="grid gap-3 md:grid-cols-5">
-          {COLUMNS.map((col) => {
-            const items = rows.filter((r) => r.ticket.status === col);
-            return (
-              <section key={col} className="min-h-40 rounded-xl bg-surface-tertiary p-2">
-                <h2 className="mb-2 flex items-center justify-between px-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">
-                  {STATUS_LABEL[col]} <span>{items.length}</span>
-                </h2>
-                <div className="space-y-2">
-                  {items.map(({ ticket, assignee: a, project: prj }) => (
-                    <Link
-                      key={ticket.id}
-                      href={`/tickets/T-${ticket.number}`}
-                      className="block rounded-md border border-border bg-surface p-2.5 text-sm shadow-xs hover:border-border-strong"
-                    >
-                      <div className="mb-1 flex items-center gap-2 text-xs text-fg-muted">
-                        <span className="font-mono">T-{ticket.number}</span>
-                        <PriorityTag priority={ticket.priority} />
-                        <span className="ml-auto"><Due date={ticket.dueAt} /></span>
-                      </div>
-                      <div className="font-medium leading-snug">{ticket.title}</div>
-                      <div className="mt-1 flex gap-2 text-xs text-fg-muted">
-                        {prj && <span>{prj.name}</span>}
-                        {a && <span className="ml-auto">{a.kind === "agent" ? "🤖" : "👤"} @{a.handle}</span>}
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
+        <TicketBoard
+          columns={COLUMNS.map((status) => ({ status, label: STATUS_LABEL[status] }))}
+          cards={rows
+            .filter((r) => COLUMNS.includes(r.ticket.status))
+            .map(({ ticket, assignee: a, project: prj }) => ({
+              id: ticket.id,
+              ref: `T-${ticket.number}`,
+              status: ticket.status,
+              node: (
+                <Link
+                  href={`/tickets/T-${ticket.number}`}
+                  draggable={false}
+                  className="block rounded-md border border-border bg-surface p-2.5 text-sm shadow-xs hover:border-border-strong"
+                >
+                  <div className="mb-1 flex items-center gap-2 text-xs text-fg-muted">
+                    <span className="font-mono">T-{ticket.number}</span>
+                    <PriorityTag priority={ticket.priority} />
+                    <span className="ml-auto"><Due date={ticket.dueAt} /></span>
+                  </div>
+                  <div className="font-medium leading-snug">{ticket.title}</div>
+                  <div className="mt-1 flex gap-2 text-xs text-fg-muted">
+                    {prj && <span>{prj.name}</span>}
+                    {a && <span className="ml-auto">{a.kind === "agent" ? "🤖" : "👤"} @{a.handle}</span>}
+                  </div>
+                </Link>
+              ),
+            }))}
+        />
       ) : (
         <div className="space-y-4">
           {rows.length === 0 && <p className="card text-sm text-fg-muted">No tickets.</p>}

@@ -16,6 +16,7 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
 - **Tickets**: projects (by company / area), P1–P4 priorities, due dates with overdue highlighting, statuses
   `inbox → todo → in_progress → waiting → review → done`, comments, deliverables, activity log.
   List view grouped by project (default) and board view; filter by project, assignee, text.
+  On the board, drag a card to another column to change its status (optimistic, snaps back on error).
 - **Agents & push dispatch**: assigning a ticket to an agent queues a run and pushes it immediately, with retries
   and a cron sweeper. Adapters: Claude Managed Agents, signed webhook (Grok bot / any endpoint), MCP inbox (pull).
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
