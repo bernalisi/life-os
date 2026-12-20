@@ -25,6 +25,7 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
 - **Notes**: markdown notes, tags, pinning, links to tickets.
 - **Navigation**: left sidebar, one entry per module (Tasks, Notes; Finance "Soon"), the active module's pages
   nested under it; core pages (Agents & tokens) under "System". Config in `src/app/(app)/nav.ts`; drawer on phones.
+  Press `[` (or the «/» button) to collapse/expand it; the choice is remembered in a cookie.
 - **Ops**: owner password login, agents & tokens page, bulk ticket import, Vercel cron / Cloud Run Dockerfile.
 - **Design**: same design system as restaurant-os (Wonder + Notion): semantic tokens in `src/app/globals.css`,
   Inter, light theme. Rules in AGENTS.md §6.

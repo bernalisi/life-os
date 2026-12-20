@@ -40,3 +40,6 @@ export const MODULE_NAV: NavModule[] = [
 export const SYSTEM_NAV: NavModule[] = [
   { key: "agents", label: "Agents & tokens", href: "/agents", paths: ["/agents"] },
 ];
+
+/** Cookie that remembers whether the desktop sidebar is collapsed ("[" toggles it); read by the layout. */
+export const SIDEBAR_COOKIE = "sidebar";

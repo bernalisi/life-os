@@ -1,6 +1,8 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { logout } from "../login/actions";
 import { Sidebar } from "./sidebar";
+import { SIDEBAR_COOKIE } from "./nav";
 
 function SignOut() {
   return (
@@ -12,11 +14,12 @@ function SignOut() {
   );
 }
 
-export default function AppLayout({ children }: LayoutProps<"/">) {
+export default async function AppLayout({ children }: LayoutProps<"/">) {
+  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
   return (
     <div className="min-h-screen md:flex">
       <Suspense>
-        <Sidebar signOut={<SignOut />} />
+        <Sidebar signOut={<SignOut />} initialCollapsed={collapsed} />
       </Suspense>
       <main className="min-w-0 flex-1">
         <div className="mx-auto max-w-7xl px-4 py-6 md:px-6">{children}</div>
