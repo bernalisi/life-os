@@ -21,6 +21,8 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
 - **MCP server** (`/api/mcp`, 16 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
 - **Notes**: markdown notes, tags, pinning, links to tickets.
+- **Navigation**: left sidebar, one entry per module (Tasks, Notes; Finance "Soon"), the active module's pages
+  nested under it; core pages (Agents & tokens) under "System". Config in `src/app/(app)/nav.ts`; drawer on phones.
 - **Ops**: owner password login, agents & tokens page, bulk ticket import, Vercel cron / Cloud Run Dockerfile.
 - **Design**: same design system as restaurant-os (Wonder + Notion): semantic tokens in `src/app/globals.css`,
   Inter, light theme. Rules in AGENTS.md §6.

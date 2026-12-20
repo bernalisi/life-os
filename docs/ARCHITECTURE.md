@@ -30,6 +30,9 @@ Modules import only core, never each other (enforced by `pnpm lint`); relations 
 and surfaces (UI / MCP / REST) compose modules. Tickets belong to **projects** (a company or area of life),
 created by name on first use.
 
+In the web UI each module is one top-level entry in the left sidebar (`MODULE_NAV` in `src/app/(app)/nav.ts`),
+with its pages nested under it; core pages sit under "System". A new module adds one entry there.
+
 ## Actors, tokens, scopes
 
 - Every human and agent is an **actor** with a handle (`me`, `claude`, `grok`…). Everything they do is in `activity`.
