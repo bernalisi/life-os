@@ -39,32 +39,33 @@ Other agents start from the docs, so stale docs cause wrong work. In the **same 
   a few lines per area, not a changelog.
 - **`docs/ARCHITECTURE.md`**: update when you change the data model, a module, the dispatch flow,
   auth/scopes, an adapter, or hosting.
-- **`AGENTS.md`**: update when a rule here no longer matches the code. Changing a rule needs Boss.
+- **`AGENTS.md`**: update when a rule here no longer matches the code. Changing a rule needs Bernardo's OK.
 - **`.env.example`**: every new env var, with a comment.
 
-A PR that changes behaviour without these updates is not done.
+A change that alters behaviour without these updates is not done.
 
 ## 2. Workflow
 
-### Branches and PRs
+### One branch: `main`
 
-- `main` is **production** (Vercel deploys it). Agents never push to `main`, never merge into it.
-- `development` is the **integration branch and the default base for PRs**.
-- Branch from the tip of `development`. Name it `issue-<n>` for a GitHub issue
-  (`issue-<n>-pr2` if taken), otherwise `claude/<topic>` / `codex/<topic>`.
-- PR title: `#<issue> - <short title>` (the issue number, never the PR number). Body starts with
-  `Closes #<issue>` (or `Part of #<issue>`) and follows `.github/PULL_REQUEST_TEMPLATE.md`.
-- One issue → one small PR. No drive-by refactors, unrelated files, lockfile churn or dependency bumps
-  unless the task needs them.
-- **Agents never merge.** Boss (Bernardo, @bernalisi) merges and promotes `development` → `main`.
-- Sensitive paths (see `CODEOWNERS`) always need Boss: auth/session, tokens & scopes, MCP route,
-  dispatch adapters, migrations, `.github/`, `AGENTS.md`, `.env.example`, `next.config.ts`, `vercel.json`.
-- Max 3 review rounds per PR, then escalate to Boss.
+life-os has a single user (Bernardo), so the workflow is deliberately simple.
+
+- **`main` is the only long-lived branch** and it is production (Vercel deploys it).
+  There is no `development` branch. Do not create long-lived branches.
+- Commit small, focused changes **directly to `main`** when Bernardo asks for them in the session.
+  One change per commit, clear message; no drive-by refactors, lockfile churn or dependency bumps.
+- For a large or risky change, or work done unattended, use a **short-lived branch** (`claude/<topic>`,
+  `codex/<topic>`) and open a PR into `main`. Bernardo merges it; delete the branch after merge.
+- **Before pushing to `main`**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (and `pnpm build` for
+  config or dependency changes) pass locally. CI re-runs them on every push.
+- **Ask Bernardo first** before changing: auth/session, tokens & scopes, the MCP route, dispatch
+  adapters, migrations, `AGENTS.md`, `.env.example`, `next.config.ts`, `vercel.json`, `.github/`.
+- Never force-push `main` or rewrite its history.
 
 ### Report back
 
-When finished or blocked, comment on the issue and the PR with: what changed, the PR URL and base,
-commands run and their results, what is still missing, risks and follow-ups.
+When finished or blocked, tell Bernardo: what changed, commits/branch, commands run and results,
+what is still missing, risks and follow-ups.
 
 ### Agents working *inside* life-os (as users, not as coders)
 
@@ -72,7 +73,7 @@ Agents that receive tickets through MCP/webhooks follow the brief in `src/dispat
 report with `report_run`, attach outputs with `add_deliverable`, ask with `needs_input`.
 They never send, sign, pay or publish on the owner's behalf unless the ticket explicitly says so;
 they prepare drafts. Only the owner closes tickets (an agent's `done` becomes `review`).
-Changing those rules is a product decision for Boss, not a refactor.
+Changing those rules is a product decision for Bernardo, not a refactor.
 
 ## 3. Codebase map
 
@@ -106,7 +107,7 @@ life-os grows by modules: `tasks`, `notes` today; `calendar` and `finance` next.
 - **No cross-module imports.** A module imports core only, never another module and never a surface.
   `pnpm lint` enforces it (`eslint-module-boundaries.mjs`). Relations between modules go through core
   `links` (e.g. note → ticket); surfaces compose modules (e.g. the note page loads linked tickets
-  through the tasks service). If two modules need the same code, move it to core in its own PR.
+  through the tasks service). If two modules need the same code, move it to core in its own commit.
 - **Tables.** Each module owns its tables (its own section in `src/db/schema.ts`) and never writes
   another module's tables. It may reference core tables by foreign key.
 - **Scopes.** Each module defines its scopes (`<module>:read`, `<module>:write`) in `SCOPES`.
@@ -149,15 +150,14 @@ calm, dense, warm-neutral, one accent. Follow it exactly.
 - **Type**: Inter (via `next/font`), the compact scale in `globals.css` (`text-2xs`…`text-6xl`),
   weights 400/500/600 only. Icons, if needed: `lucide-react`.
 - **If a token, component or pattern is missing or ambiguous, ask in the issue** — do not improvise a
-  parallel system, palette or spacing scale. UI changes need Boss's sign-off with desktop and phone
-  screenshots in the PR.
+  parallel system, palette or spacing scale. Show Bernardo desktop and phone screenshots of UI changes.
 
 ## 7. Commands
 
 ```sh
 pnpm install              # keep pnpm-lock.yaml in sync
 pnpm dev                  # http://localhost:3000
-pnpm typecheck            # tsc --noEmit (run `npx next typegen` first on a fresh clone)
+pnpm typecheck            # next typegen && tsc --noEmit
 pnpm lint                 # eslint, including module boundaries
 pnpm test                 # vitest; every test file gets its own in-memory Postgres
 pnpm build                # production build
@@ -172,8 +172,8 @@ With the local embedded database only one process can open it: stop `pnpm dev` b
 ## 8. Database
 
 - Change `src/db/schema.ts`, run `pnpm db:generate`, commit the generated files in `drizzle/`.
-- **Never edit a migration that has been applied** (anything on `development`/`main`). Add a new one.
-- Migrations are additive: new tables/columns over destructive rewrites. Data-destroying changes need Boss.
+- **Never edit a migration that has been applied** (anything on `main`). Add a new one.
+- Migrations are additive: new tables/columns over destructive rewrites. Data-destroying changes need Bernardo.
 - Prefer enforcing invariants in Postgres (unique, FK, check) and test them.
 
 ## 9. Security, secrets and personal data
@@ -186,7 +186,7 @@ With the local embedded database only one process can open it: stop `pnpm dev` b
 - API tokens are stored as sha256 only; show raw tokens once. Agents get the narrowest scopes they need.
 - Every surface authenticates first: owner session (`requireOwner`) for UI actions, bearer token
   (`principalFromBearer`) for MCP/REST, `CRON_SECRET` for cron, signature checks for webhooks.
-  Do not add another auth path without Boss.
+  Do not add another auth path without Bernardo.
 - Agent adapters receive secrets by env var **name** (`config.secretEnv`), never the value in the DB.
 - Do not change auth, scopes, the owner-only close rule, the dispatch retry/claim logic, or production
   config unless the task says so.
@@ -205,12 +205,12 @@ With the local embedded database only one process can open it: stop `pnpm dev` b
 2. Business rules have tests; invariants are enforced in the service or the database.
 3. The feature works on every relevant surface (UI, MCP, REST) with scopes enforced.
 4. `README.md` Status (and `docs/ARCHITECTURE.md`, `.env.example` when relevant) are updated.
-5. UI uses only the design tokens (§6); UI changes include screenshots.
-6. PR follows the template; no unrelated changes; no real personal data committed.
+5. UI uses only the design tokens (§6); UI changes come with screenshots.
+6. No unrelated changes; no real personal data committed.
 
 ## 12. Do not
 
-- Push to `main`, merge any PR, rewrite history or force-push shared branches.
+- Force-push or rewrite `main`, create long-lived branches, or merge your own PR.
 - Edit applied migrations.
 - Put business rules in pages, server actions, MCP tools or REST routes.
 - Import one module from another, or a surface from a module.

@@ -1,7 +1,11 @@
 name: CI
 on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
-    branches: [development, main]
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
 jobs:
   checks:
     name: Checks
@@ -14,8 +18,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: npx next typegen
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      # Drop this step once Vercel is connected: it builds every push itself.
       - run: pnpm build
