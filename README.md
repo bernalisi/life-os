@@ -112,7 +112,9 @@ MCP tools: `whoami`, `get_my_work`, `list_tickets`, `get_ticket`, `list_projects
    - Optional: `APP_URL` (defaults to the Vercel production URL), `CLAUDE_ROUTINE_ID` / `CLAUDE_ROUTINE_TOKEN`
      (see [docs/claude-routine-setup.md](docs/claude-routine-setup.md)).
 2. Deploy. `vercel.json` runs `pnpm vercel-build`: migrations (`db:migrate`), the idempotent seed (`db:seed`), then
-   `next build`. The build fails if `DATABASE_URL` is missing. Every later deploy applies new migrations.
+   `next build`. A production build fails if `DATABASE_URL` is missing; preview builds without it skip the database
+   steps, so set `DATABASE_URL` for **Production only** (otherwise PR previews would migrate the real database).
+   Every later production deploy applies new migrations.
 3. Every life-os table has row level security on with no policies, so Supabase's Data API (reachable with the
    public key) cannot read or write them; the app connects as the table owner and is unaffected.
 4. The dispatch sweeper runs daily at 04:00 UTC (the Vercel Hobby limit). Dispatch on assignment is instant either

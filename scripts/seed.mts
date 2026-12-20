@@ -4,6 +4,11 @@
  *   pnpm db:seed --token      -> also prints a new owner API token (for Claude Code / Claude Desktop / scripts)
  */
 import { createDb } from "../src/db/client";
+
+if (process.env.VERCEL && !process.env.DATABASE_URL) {
+  console.log("↷ no DATABASE_URL on this build: skipping seed");
+  process.exit(0);
+}
 import { actors, SCOPES } from "../src/db/schema";
 import { createApiToken } from "../src/modules/core/tokens";
 import { OWNER_ID } from "../src/modules/core/constants";
