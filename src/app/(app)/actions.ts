@@ -180,6 +180,22 @@ export async function cancelRunAction(ref: string, runId: string) {
   revalidatePath("/");
 }
 
+// ---------------------------------------------------------------- projects
+
+/** Projects page form. Returns expected errors (blank, duplicate) so the form keeps its input. */
+export async function createProjectAction(_prev: unknown, f: FormData): Promise<{ ok?: boolean; error?: string }> {
+  const { db, p } = await ctx();
+  try {
+    await tasks.createProject(db, p, str(f, "name"), str(f, "description"));
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath("/projects");
+  revalidatePath("/");
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------- notes
 
 export async function createNoteAction(f: FormData) {

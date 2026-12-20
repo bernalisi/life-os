@@ -36,11 +36,12 @@ export const MODULE_NAV: NavModule[] = [
     key: "tasks",
     label: "Tasks",
     href: "/",
-    paths: ["/", "/tickets"],
+    paths: ["/", "/tickets", "/projects"],
     letter: "T",
     pages: [
       { label: "List", href: "/", shortcut: 1 },
       { label: "Board", href: "/?view=board", match: { view: "board" }, shortcut: 2 },
+      { label: "Projects", href: "/projects", shortcut: 3 },
     ],
   },
   { key: "notes", label: "Notes", href: "/notes", paths: ["/notes"], letter: "N" },

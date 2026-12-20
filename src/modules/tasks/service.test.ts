@@ -14,6 +14,31 @@ beforeEach(async () => {
   vi.mocked(dispatchSoon).mockClear();
 });
 
+describe("projects", () => {
+  it("creates a project and rejects blank or duplicate names", async () => {
+    const prj = await tasks.createProject(t.db, t.owner, "  Mokaflor  ", "Coffee company");
+    expect(prj.name).toBe("Mokaflor");
+    expect(prj.description).toBe("Coffee company");
+    await expect(tasks.createProject(t.db, t.owner, "   ")).rejects.toThrow(/required/);
+    await expect(tasks.createProject(t.db, t.owner, "MOKAFLOR")).rejects.toMatchObject({ status: 409 });
+    expect((await tasks.listProjects(t.db)).map((x) => x.name)).toEqual(["Mokaflor"]);
+  });
+
+  it("needs tasks:write to create", async () => {
+    const reader = await t.agent("reader", null, ["tasks:read"]);
+    await expect(tasks.createProject(t.db, reader, "X")).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("lists projects with their open ticket counts", async () => {
+    await tasks.createProject(t.db, t.owner, "Empty");
+    await tasks.createTicket(t.db, t.owner, { title: "A", project: "Home" });
+    const { key } = await tasks.createTicket(t.db, t.owner, { title: "B", project: "Home" });
+    await tasks.updateTicket(t.db, t.owner, key, { status: "done" });
+    const rows = await tasks.listProjectsWithCounts(t.db, t.owner);
+    expect(rows.map((r) => [r.project.name, r.openTickets])).toEqual([["Empty", 0], ["Home", 1]]);
+  });
+});
+
 describe("tickets", () => {
   it("resolves T-<n>, <n> and ids", async () => {
     const { ticket } = await tasks.createTicket(t.db, t.owner, { title: "A" });
