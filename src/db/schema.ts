@@ -35,7 +35,7 @@ export const ACTOR_KINDS = ["human", "agent"] as const;
 export type ActorKind = (typeof ACTOR_KINDS)[number];
 
 /** How work is pushed to an agent. `null` = human (nothing to dispatch). */
-export const ADAPTERS = ["claude_managed", "webhook", "mcp_inbox"] as const;
+export const ADAPTERS = ["claude_managed", "claude_routine", "webhook", "mcp_inbox"] as const;
 export type AdapterType = (typeof ADAPTERS)[number];
 
 export const actors = pgTable("actors", {

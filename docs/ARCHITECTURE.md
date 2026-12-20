@@ -11,7 +11,7 @@ so anything you can do in the UI, an agent can do too (within its token's scopes
  (modules)  │
             └──────────── REST /api/v1/* ────────────────────── webhook agents, scripts, Zapier/n8n
                │
-               └── dispatcher (outbox: agent_runs) ── push ──▶ Claude Managed Agents | webhook | MCP inbox
+               └── dispatcher (outbox: agent_runs) ── push ──▶ Claude Code routine | Claude Managed Agents | webhook | MCP inbox
 ```
 
 ## Modules
@@ -66,6 +66,7 @@ queued ──claim(atomic UPDATE)──▶ dispatching ──adapter ok──▶
 | Adapter | For | How work arrives | How results come back |
 |---|---|---|---|
 | `claude_managed` | Claude (Anthropic-hosted agent + sandbox) | a new Managed Agents session per run; tickets with a *definition of done* start as an **outcome** graded against it | the agent calls life-os MCP tools (`report_run`, `add_deliverable`); webhooks + sweeper reconcile |
+| `claude_routine` | Claude Code on the owner's claude.ai plan (no API billing) | `POST /v1/claude_code/routines/{trig_id}/fire` with the brief as `text`; one cloud session per run, its URL stored on the run | the session calls life-os MCP, or `POST /api/v1/runs/:id/report`. The trigger API has no idempotency key, no read and no cancel, so retries can start a duplicate session (the brief tells it to stop if the run is already finished) and there is no reconcile |
 | `webhook` | Grok bot, your own agents on Cloud Run, OpenAI/Gemini agents, n8n/Zapier | signed `POST` (HMAC-SHA256) with the ticket, the brief and callback URLs | MCP, or `POST /api/v1/runs/:id/report` |
 | `mcp_inbox` | any MCP client with no endpoint (pull) | run waits in `get_my_work`; optional ping to `config.notifyUrl` | MCP |
 

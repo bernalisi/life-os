@@ -1,5 +1,6 @@
 "use client";
 
+import { ActorIcon, isAvailableProvider, UNAVAILABLE_LABEL, type Provider } from "@/components/actor-icon";
 import { startTransition, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Priority, TicketStatus } from "@/db/schema";
@@ -16,7 +17,7 @@ export type ShortcutTicket = {
   assignee: string | null;
   due: string | null;
 };
-export type ShortcutPerson = { handle: string; name: string; agent: boolean };
+export type ShortcutPerson = { handle: string; name: string; agent: boolean; provider?: Provider | null };
 
 type Menu = { kind: "priority" | "status" | "assign" | "due" | "delete"; ref: string };
 
@@ -178,7 +179,8 @@ export function TicketShortcuts({
         ...people.map((p) => ({
           id: p.handle,
           label: `@${p.handle} · ${p.name}`,
-          detail: p.agent ? "agent: dispatches the ticket" : undefined,
+          icon: <ActorIcon actor={{ kind: p.agent ? "agent" : "human" }} provider={p.provider ?? null} />,
+          detail: !isAvailableProvider(p.provider) ? `agent: ${UNAVAILABLE_LABEL}` : p.agent ? "agent: dispatches the ticket" : undefined,
           checked: p.handle === t.assignee,
         })),
       ];

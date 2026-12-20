@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Kbd, KbdPair } from "./kbd";
 import { filterByLabel } from "./picker-filter";
 
@@ -13,6 +13,8 @@ export type PickerItem = {
   detail?: string;
   /** Current value: shows a check mark. */
   checked?: boolean;
+  /** Small leading icon, e.g. an agent avatar. */
+  icon?: ReactNode;
   tone?: "default" | "danger";
 };
 
@@ -153,6 +155,7 @@ export function Picker({
                 className={`flex h-11 items-center gap-2 rounded-[5px] px-2 md:h-8 ${index === active ? "bg-surface-hover" : ""}`}
               >
                 <span className="w-4 shrink-0 text-center text-sm text-fg-secondary" aria-hidden>{item.checked ? "✓" : ""}</span>
+                {item.icon && <span className="flex w-4 shrink-0 justify-center text-sm">{item.icon}</span>}
                 <span className={`min-w-0 flex-1 truncate text-left text-base leading-5 ${item.tone === "danger" ? "text-danger" : "text-fg"}`}>
                   {item.label}
                 </span>

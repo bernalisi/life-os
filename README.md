@@ -25,8 +25,13 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   (case-insensitive). Also MCP `create_project` and `GET/POST /api/v1/projects`; typing a new project name
   on a ticket still creates it.
 - **Agents & push dispatch**: assigning a ticket to an agent queues a run and pushes it immediately, with retries
-  and a cron sweeper. Adapters: Claude Managed Agents, signed webhook (Grok bot / any endpoint), MCP inbox (pull).
+  and a cron sweeper. Adapters: Claude Code routine (runs on your claude.ai plan), Claude Managed Agents (API),
+  signed webhook (Grok bot / any endpoint), MCP inbox (pull).
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
+  Agents show their provider's mark (Claude, Grok, Gemini) next to their handle on the list, board, ticket panel,
+  runs, Agents page and assign pickers (`src/components/actor-icon.tsx`; provider from `config.provider`, a Claude
+  adapter, or the handle). Grok and Gemini are flagged **not available yet**: no subscription-based adapter exists for
+  them (seed adds `@gemini` with no adapter, so assigning it dispatches nothing).
 - **MCP server** (`/api/mcp`, 18 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
 - **Notes**: markdown notes, tags, pinning, links to tickets.
 - **Navigation**: left sidebar, one entry per module (Tasks, Notes; Finance "Soon"), the active module's pages
@@ -47,6 +52,7 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
 - **Quality**: lint (incl. module boundaries), typecheck, Vitest tests on an in-memory Postgres.
 
 **Not verified yet**
+- Claude Code routine push has not fired against the live endpoint yet (needs a routine + `pnpm routine:fire`).
 - Claude Managed Agents push has not run against the live Anthropic API (needs deployment + API key).
 - Not deployed yet.
 
@@ -65,7 +71,7 @@ corepack enable                   # pnpm
 pnpm install
 cp .env.example .env.local        # set OWNER_PASSWORD and SESSION_SECRET (openssl rand -base64 32)
 pnpm db:migrate                   # embedded Postgres in ./.data when DATABASE_URL is unset
-pnpm db:seed --token              # creates @me, @claude, @grok and prints an owner API token
+pnpm db:seed --token              # creates @me, @claude, @grok, @gemini and prints an owner API token
 pnpm dev                          # http://localhost:3000
 ```
 
@@ -81,6 +87,11 @@ Create one token per agent in **Agents → API tokens** (or `pnpm token <handle>
 - **Grok bot / any MCP client:** the same URL with that agent's own token; it picks up work with `get_my_work`.
 - **Push to Claude (Managed Agents):** deploy first (Anthropic must reach your MCP URL), then
   `APP_URL=https://<your-app> DATABASE_URL=… pnpm setup:claude` and add the printed `ANTHROPIC_*` ids to your env.
+- **Push to Claude on your subscription (Claude Code routine):** at claude.ai/code/routines create a routine
+  (a short prompt, a private repo with instructions only, never your data, and the connectors it may use), add an
+  **API** trigger, and set `CLAUDE_ROUTINE_ID` / `CLAUDE_ROUTINE_TOKEN`. Check it with `pnpm routine:fire`, then give
+  the agent the *Claude Code routine* adapter. Each assigned ticket starts one cloud session (link on the run).
+  The trigger API is experimental: no duplicate protection on retries, no status or cancel call, 30 fires/hour per routine.
 - **Push to anything else:** an agent with the *webhook* adapter, config `{"url": "https://…", "secretEnv": "MY_SECRET"}`.
   It receives a signed JSON task and reports back via MCP or `POST /api/v1/runs/:id/report`.
 
@@ -111,3 +122,4 @@ MCP tools: `whoami`, `get_my_work`, `list_tickets`, `get_ticket`, `list_projects
 | `pnpm token <handle> [scopes]` | mint an API token |
 | `pnpm import:tickets <file.json>` | bulk import tickets (idempotent) |
 | `pnpm setup:claude` | create the Claude Managed Agent, environment and vault |
+| `pnpm routine:fire ["msg"]` | fire the Claude Code routine once to test its id and token (starts a real session) |

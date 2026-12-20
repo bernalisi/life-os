@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ActorTag, isAvailableProvider, providerOf, UnavailableTag, UNAVAILABLE_LABEL } from "@/components/actor-icon";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { actors, PRIORITIES, TICKET_STATUSES, TERMINAL_RUN_STATUSES } from "@/db/schema";
@@ -157,13 +158,22 @@ export function TicketDetail({ data, variant, closeHref }: { data: Data; variant
 
       <aside className="space-y-4">
         <form action={assign} className="card space-y-2">
-          <label className="label">Assignee</label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="label">Assignee</label>
+            {d.assignee && (
+              <span className="flex items-center gap-2">
+                {!isAvailableProvider(providerOf(d.assignee)) && <UnavailableTag />}
+                <ActorTag actor={d.assignee} className="text-sm" />
+              </span>
+            )}
+          </div>
           <select name="assignee" defaultValue={d.assignee?.handle ?? ""} className="input">
             <option value="">Unassigned</option>
             {people.map((a) => (
               <option key={a.id} value={a.handle}>
                 {a.kind === "agent" ? "🤖 " : "👤 "}
                 {a.name} {a.adapter ? `(${a.adapter.replace("_", " ")})` : ""}
+                {isAvailableProvider(providerOf(a)) ? "" : ` · ${UNAVAILABLE_LABEL}`}
               </option>
             ))}
           </select>
@@ -178,7 +188,7 @@ export function TicketDetail({ data, variant, closeHref }: { data: Data; variant
           {d.runs.map(({ run, agent }) => (
             <div key={run.id} className="space-y-1 border-b border-border pb-2 text-sm last:border-0">
               <div className="flex items-center gap-2">
-                <span>🤖 @{agent.handle}</span>
+                <ActorTag actor={agent} />
                 <span className="ml-auto"><RunStatusTag status={run.status} /></span>
               </div>
               <div className="font-mono text-[11px] text-fg-muted">{run.id} · {fmtDateTime(run.createdAt)}</div>

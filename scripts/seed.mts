@@ -31,9 +31,18 @@ await db
       adapter: "mcp_inbox",
       instructions: "Pick up work with get_my_work and report with report_run.",
     },
+    {
+      // No adapter yet: assigning records the assignee but dispatches nothing (Gemini support is not built).
+      id: "act_gemini",
+      kind: "agent",
+      handle: "gemini",
+      name: "Gemini",
+      adapter: null,
+      instructions: "",
+    },
   ])
   .onConflictDoNothing();
-console.log("✓ actors: me, claude (Managed Agents push), grok (MCP inbox)");
+console.log("✓ actors: me, claude (Managed Agents push), grok (MCP inbox), gemini (not available yet)");
 
 if (process.argv.includes("--token")) {
   const { token } = await createApiToken(db, OWNER_ID, "owner cli", [...SCOPES]);
