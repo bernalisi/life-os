@@ -30,7 +30,10 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   Keyboard (as in restaurant-os): **⌘K / Ctrl+K** opens the "Search or go to…" palette (also the search
   field in the sidebar / phone top bar); **G T / G N / G A** go to Tasks, Notes, Agents; **G 1–9** go to a
   page of the current module (Tasks: G 1 List, G 2 Board). Hints are shown next to each nav entry.
-  Ticket shortcuts (Linear / Todoist style) act on the open, hovered or J/K-selected ticket: **C** new ticket,
+  **C** (or the + next to search) opens the Linear-style **New ticket dialog** from any page: title, description,
+  and chips set with **⌥P** priority, **⌥A** assignee, **⌥R** project (typing a new name creates it), **⌥T** due date
+  (Today/Tomorrow/… or a typed date like 5/1); **↵** creates, "Create more" keeps it open. There is no inline form.
+  Ticket shortcuts (Linear / Todoist style) act on the open, hovered or J/K-selected ticket:
   **P** priority (then 1–4), **S** status, **A** assign, **T** due date, **D** delete (confirmed), **↵/O** open.
   **[** collapses/expands the sidebar (remembered in a cookie). **?** lists every shortcut (`src/app/(app)/shortcuts.ts`).
 - **Ops**: owner password login, agents & tokens page, bulk ticket import, Vercel cron / Cloud Run Dockerfile.

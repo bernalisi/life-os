@@ -51,9 +51,6 @@ export const SYSTEM_NAV: NavModule[] = [
   { key: "agents", label: "Agents & tokens", href: "/agents", paths: ["/agents"], letter: "A" },
 ];
 
-/** Id of the "New ticket" title field on the Tasks page; `C` focuses it (elsewhere it opens `/?new=1`). */
-export const NEW_TICKET_INPUT = "new-ticket-title";
-
 /** Milliseconds `G` stays armed waiting for the second key. */
 export const GO_SEQUENCE_MS = 1200;
 
