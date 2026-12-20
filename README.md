@@ -15,7 +15,7 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
 **Working**
 - **Tickets**: projects (by company / area), P1–P4 priorities, due dates with overdue highlighting, statuses
   `inbox → todo → in_progress → waiting → review → done`, comments, deliverables, activity log.
-  List view grouped by project (default) and board view; filter by project, assignee, text.
+  List view grouped by project (default) and board view; text search plus a Filters popover (several projects and assignees at once, include closed; the service accepts lists).
   On the board, drag a card to another column to change its status (optimistic, snaps back on error).
   Clicking a ticket opens it in a side panel (`/?t=T-12`, Esc closes, arrow keys move to the previous/next ticket; on the board ←/→ switch columns); `/tickets/T-12` is the full page.
   The owner can delete a ticket permanently (UI `D`, MCP `delete_ticket` and `DELETE /api/v1/tickets/:ref`

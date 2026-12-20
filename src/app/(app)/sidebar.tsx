@@ -177,8 +177,9 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
     setOpen(false);
     setCreating(true);
   }, []);
-  // the dialog prefills the project the Tasks list is filtered on
-  const defaultProject = pathname === "/" ? sp.get("project") || null : null;
+  // the dialog prefills the project the Tasks list is filtered on (when it is just one)
+  const filtered = pathname === "/" ? sp.getAll("project") : [];
+  const defaultProject = filtered.length === 1 ? filtered[0] : null;
   const close = () => setOpen(false);
   const toggleHelp = useCallback(() => setHelp((h) => !h), []);
 
