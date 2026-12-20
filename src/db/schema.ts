@@ -51,7 +51,7 @@ export const actors = pgTable("actors", {
   instructions: text("instructions").notNull().default(""),
   active: boolean("active").notNull().default(true),
   ...timestamps,
-});
+}).enableRLS();
 
 export const SCOPES = [
   "tasks:read",
@@ -75,7 +75,7 @@ export const apiTokens = pgTable("api_tokens", {
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 export const activity = pgTable(
   "activity",
@@ -89,7 +89,7 @@ export const activity = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("activity_entity_idx").on(t.entityType, t.entityId)],
-);
+).enableRLS();
 
 export const links = pgTable(
   "links",
@@ -104,7 +104,7 @@ export const links = pgTable(
     primaryKey({ columns: [t.fromType, t.fromId, t.toType, t.toId] }),
     index("links_to_idx").on(t.toType, t.toId),
   ],
-);
+).enableRLS();
 
 // ---------------------------------------------------------------- tasks
 
@@ -115,7 +115,7 @@ export const projects = pgTable("projects", {
   color: text("color").notNull().default("#64748b"),
   archived: boolean("archived").notNull().default(false),
   ...timestamps,
-});
+}).enableRLS();
 
 export const TICKET_STATUSES = [
   "inbox", // captured, not triaged
@@ -157,7 +157,7 @@ export const tickets = pgTable(
     index("tickets_status_idx").on(t.status),
     index("tickets_assignee_idx").on(t.assigneeId),
   ],
-);
+).enableRLS();
 
 export const COMMENT_KINDS = ["comment", "question", "result", "system"] as const;
 export type CommentKind = (typeof COMMENT_KINDS)[number];
@@ -176,7 +176,7 @@ export const comments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("comments_ticket_idx").on(t.ticketId)],
-);
+).enableRLS();
 
 export const deliverables = pgTable(
   "deliverables",
@@ -195,7 +195,7 @@ export const deliverables = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("deliverables_ticket_idx").on(t.ticketId)],
-);
+).enableRLS();
 
 export const RUN_STATUSES = [
   "queued", // waiting to be pushed
@@ -241,7 +241,7 @@ export const agentRuns = pgTable(
     index("agent_runs_ticket_idx").on(t.ticketId),
     index("agent_runs_external_idx").on(t.externalId),
   ],
-);
+).enableRLS();
 
 // ---------------------------------------------------------------- notes
 
@@ -253,7 +253,7 @@ export const notes = pgTable("notes", {
   pinned: boolean("pinned").notNull().default(false),
   createdById: text("created_by_id").references(() => actors.id, { onDelete: "set null" }),
   ...timestamps,
-});
+}).enableRLS();
 
 // ---------------------------------------------------------------- types
 

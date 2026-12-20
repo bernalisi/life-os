@@ -54,7 +54,7 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
 **Not verified yet**
 - Claude Code routine push has not fired against the live endpoint yet (needs a routine + `pnpm routine:fire`).
 - Claude Managed Agents push has not run against the live Anthropic API (needs deployment + API key).
-- Not deployed yet.
+- Not deployed yet (Vercel + Supabase deploy is configured: env vars, then deploy).
 
 **Next**
 1. Deploy (Vercel + Supabase).
@@ -101,12 +101,22 @@ MCP tools: `whoami`, `get_my_work`, `list_tickets`, `get_ticket`, `list_projects
 
 ## Deploy
 
-**Vercel + Supabase**
-1. Create a Supabase project; copy the pooled (transaction, port 6543) connection string into `DATABASE_URL`.
-2. `DATABASE_URL=… pnpm db:migrate && DATABASE_URL=… pnpm db:seed`
-3. Import the repo in Vercel; set `OWNER_PASSWORD`, `SESSION_SECRET`, `APP_URL`, `DATABASE_URL`, `CRON_SECRET`
-   (+ `ANTHROPIC_*` for Claude). `vercel.json` runs the dispatch sweeper every 5 minutes (Vercel Pro; Hobby allows
-   daily crons only. Dispatch on assignment is instant either way, the sweeper only handles retries).
+**Vercel + Supabase** (Supabase is used as plain Postgres; the build creates and updates the tables)
+1. In Vercel, import the GitHub repo (production branch `main`). Before the first deploy, add these
+   Environment Variables (Production):
+   - `DATABASE_URL`: Supabase → Connect → **Transaction pooler** string (`…pooler.supabase.com:6543/postgres`)
+     with your database password in place of `[YOUR-PASSWORD]`.
+   - `OWNER_PASSWORD`: your login password. `SESSION_SECRET` and `CRON_SECRET`: two different random strings
+     of 32+ characters (e.g. from a password manager).
+   - Optional: `APP_URL` (defaults to the Vercel production URL), `CLAUDE_ROUTINE_ID` / `CLAUDE_ROUTINE_TOKEN`
+     (see [docs/claude-routine-setup.md](docs/claude-routine-setup.md)).
+2. Deploy. `vercel.json` runs `pnpm vercel-build`: migrations (`db:migrate`), the idempotent seed (`db:seed`), then
+   `next build`. The build fails if `DATABASE_URL` is missing. Every later deploy applies new migrations.
+3. Every life-os table has row level security on with no policies, so Supabase's Data API (reachable with the
+   public key) cannot read or write them; the app connects as the table owner and is unaffected.
+4. The dispatch sweeper runs daily at 04:00 UTC (the Vercel Hobby limit). Dispatch on assignment is instant either
+   way; the sweeper only retries failed pushes. For 5-minute retries, use Vercel Pro (`*/5 * * * *`) or call
+   `GET /api/cron/dispatch` with `Authorization: Bearer $CRON_SECRET` from any scheduler.
 
 **Cloud Run**: `docker build -t life-os .`, deploy, set the same env vars, and add a Cloud Scheduler job calling
 `GET /api/cron/dispatch` with `Authorization: Bearer $CRON_SECRET` every 5 minutes.
