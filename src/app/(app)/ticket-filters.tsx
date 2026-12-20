@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ActorIcon, type Provider } from "@/components/actor-icon";
+import { ActorIcon, isAvailableProvider, UNAVAILABLE_LABEL, type Provider } from "@/components/actor-icon";
 import { FilterPopover, type FilterSection } from "@/components/ui/filter-popover";
 
 type Person = { handle: string; name: string; agent: boolean; provider: Provider | null };
@@ -32,7 +32,7 @@ export function TicketFilters({
       options: people.map((a) => ({
         value: a.handle,
         label: a.name,
-        detail: `@${a.handle}`,
+        detail: isAvailableProvider(a.provider) ? `@${a.handle}` : `@${a.handle} · ${UNAVAILABLE_LABEL}`,
         icon: <ActorIcon actor={{ kind: a.agent ? "agent" : "human", handle: a.handle }} provider={a.provider} />,
       })),
     },
