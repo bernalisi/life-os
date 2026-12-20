@@ -17,7 +17,7 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   `inbox → todo → in_progress → waiting → review → done`, comments, deliverables, activity log.
   List view grouped by project (default) and board view; filter by project, assignee, text.
   On the board, drag a card to another column to change its status (optimistic, snaps back on error).
-  Clicking a ticket opens it in a side panel (`/?t=T-12`, Esc closes); `/tickets/T-12` is the full page.
+  Clicking a ticket opens it in a side panel (`/?t=T-12`, Esc closes, arrow keys move to the previous/next ticket; on the board ←/→ switch columns); `/tickets/T-12` is the full page.
   The owner can delete a ticket permanently (UI `D`, MCP `delete_ticket` and `DELETE /api/v1/tickets/:ref`
   with an owner token); agents cannot.
 - **Agents & push dispatch**: assigning a ticket to an agent queues a run and pushes it immediately, with retries
@@ -32,7 +32,7 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   page of the current module (Tasks: G 1 List, G 2 Board). Hints are shown next to each nav entry.
   Ticket shortcuts (Linear / Todoist style) act on the open, hovered or J/K-selected ticket: **C** new ticket,
   **P** priority (then 1–4), **S** status, **A** assign, **T** due date, **D** delete (confirmed), **↵/O** open.
-  **?** lists every shortcut (`src/app/(app)/shortcuts.ts`).
+  **[** collapses/expands the sidebar (remembered in a cookie). **?** lists every shortcut (`src/app/(app)/shortcuts.ts`).
 - **Ops**: owner password login, agents & tokens page, bulk ticket import, Vercel cron / Cloud Run Dockerfile.
 - **Design**: same design system as restaurant-os (Wonder + Notion): semantic tokens in `src/app/globals.css`,
   Inter, light theme. Rules in AGENTS.md §6.

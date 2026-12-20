@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Kbd, KbdPair } from "@/components/ui/kbd";
 import { CommandPalette, SearchIcon } from "./command-palette";
 import { ShortcutsHelp } from "./shortcuts-help";
-import { GO_SEQUENCE_MS, MODULE_NAV, NEW_TICKET_INPUT, SYSTEM_NAV, isTypingTarget, moduleActive, resolveGoKey, type NavModule, type NavPage } from "./nav";
+import { GO_SEQUENCE_MS, MODULE_NAV, NEW_TICKET_INPUT, SIDEBAR_COOKIE, SYSTEM_NAV, isTypingTarget, moduleActive, resolveGoKey, type NavModule, type NavPage } from "./nav";
 
 function pageActive(page: NavPage, pathname: string, sp: URLSearchParams) {
   const [path] = page.href.split("?");
@@ -78,10 +78,15 @@ function Shortcut({ keys }: { keys: string[] }) {
 
 /**
  * Global shortcuts: ⌘K / Ctrl+K toggles the palette, `G` then a letter/number navigates,
- * `C` creates a ticket, `?` lists the shortcuts. Listens in the capture phase so it runs before
+ * `C` creates a ticket, `?` lists the shortcuts, `[` collapses the sidebar. Listens in the capture phase so it runs before
  * page-level handlers (ticket shortcuts), and marks the keys it consumes with preventDefault.
  */
-function useNavShortcuts(pathname: string, setPalette: (fn: (open: boolean) => boolean) => void, toggleHelp: () => void) {
+function useNavShortcuts(
+  pathname: string,
+  setPalette: (fn: (open: boolean) => boolean) => void,
+  toggleHelp: () => void,
+  toggleSidebar: () => void,
+) {
   const router = useRouter();
   const pathRef = useRef(pathname);
   useEffect(() => {
@@ -112,6 +117,11 @@ function useNavShortcuts(pathname: string, setPalette: (fn: (open: boolean) => b
         toggleHelp();
         return;
       }
+      if (e.key === "[") {
+        e.preventDefault();
+        toggleSidebar();
+        return;
+      }
       if (e.shiftKey) return;
       const key = e.key.toLowerCase();
       if (key === "g") {
@@ -128,7 +138,7 @@ function useNavShortcuts(pathname: string, setPalette: (fn: (open: boolean) => b
     }
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [router, setPalette, toggleHelp]);
+  }, [router, setPalette, toggleHelp, toggleSidebar]);
 }
 
 function SearchButton({ onOpen }: { onOpen: () => void }) {
@@ -149,15 +159,30 @@ function SearchButton({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
+export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNode; initialCollapsed: boolean }) {
   const pathname = usePathname();
   const sp = useSearchParams();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const close = () => setOpen(false);
   const toggleHelp = useCallback(() => setHelp((h) => !h), []);
-  useNavShortcuts(pathname, setPalette, toggleHelp);
+
+  const toggleCollapsed = useCallback(
+    () =>
+      setCollapsed((c) => {
+        document.cookie = `${SIDEBAR_COOKIE}=${c ? "expanded" : "collapsed"}; path=/; max-age=31536000; samesite=lax`;
+        return !c;
+      }),
+    [],
+  );
+  // "[" toggles the sidebar: desktop collapses/expands it, phone opens/closes the drawer.
+  const toggleSidebar = useCallback(() => {
+    if (window.matchMedia("(min-width: 48rem)").matches) toggleCollapsed();
+    else setOpen((o) => !o);
+  }, [toggleCollapsed]);
+  useNavShortcuts(pathname, setPalette, toggleHelp, toggleSidebar);
   const openPalette = () => {
     setOpen(false);
     setPalette(true);
@@ -168,6 +193,15 @@ export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
       <div className="flex items-center gap-2 px-4 py-3.5">
         <span className="flex size-6 items-center justify-center rounded-md bg-solid text-xs font-semibold text-solid-fg">L</span>
         <Link href="/" onClick={close} className="text-md font-semibold tracking-tight text-fg">life-os</Link>
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          className="ml-auto hidden rounded-md px-1.5 py-0.5 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg md:block"
+          aria-label="Collapse sidebar"
+          title="Collapse sidebar ( [ )"
+        >
+          «
+        </button>
       </div>
       <div className="px-2 pb-2">
         <SearchButton onOpen={openPalette} />
@@ -229,8 +263,31 @@ export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
           <aside className="absolute inset-y-0 left-0 w-64 border-r border-border bg-surface-secondary shadow-elevation-3">{nav}</aside>
         </div>
       )}
-      {/* desktop: fixed sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-border bg-surface-secondary md:block">{nav}</aside>
+      {/* desktop: fixed sidebar, collapsible with "[" */}
+      {collapsed ? (
+        <div className="sticky top-0 hidden h-screen shrink-0 flex-col items-center gap-1 border-r border-border bg-surface-secondary px-1.5 py-3 md:flex">
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            className="rounded-md px-1.5 py-0.5 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Expand sidebar"
+            title="Expand sidebar ( [ )"
+          >
+            »
+          </button>
+          <button
+            type="button"
+            onClick={openPalette}
+            className="flex size-7 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Search or go to…"
+            title="Search or go to… (⌘K)"
+          >
+            <SearchIcon className="size-4" />
+          </button>
+        </div>
+      ) : (
+        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-border bg-surface-secondary md:block">{nav}</aside>
+      )}
     </>
   );
 }

@@ -20,14 +20,14 @@ export type ShortcutPerson = { handle: string; name: string; agent: boolean };
 
 type Menu = { kind: "priority" | "status" | "assign" | "due" | "delete"; ref: string };
 
-const ROW = "[data-ticket]";
+const ROW = "[data-ticket-ref]";
 const rows = () => [...document.querySelectorAll<HTMLElement>(ROW)];
-const rowFor = (ref: string) => document.querySelector<HTMLElement>(`[data-ticket="${CSS.escape(ref)}"]`);
+const rowFor = (ref: string) => document.querySelector<HTMLElement>(`[data-ticket-ref="${CSS.escape(ref)}"]`);
 
 /**
  * Linear/Todoist-style shortcuts on tickets. The target is the open ticket (side panel or
  * page), else the selected row: hovered with the mouse or moved to with J/K.
- * Rows opt in with `data-ticket="T-12"`; the selected one gets `data-selected`.
+ * Rows opt in with `data-ticket-ref="T-12"`; the selected one gets `data-selected`.
  */
 export function TicketShortcuts({
   tickets,
@@ -51,7 +51,7 @@ export function TicketShortcuts({
   useEffect(() => {
     const pick = (e: Event) => {
       const el = (e.target as Element | null)?.closest?.(ROW) as HTMLElement | null;
-      if (el?.dataset.ticket) setSelected(el.dataset.ticket);
+      if (el?.dataset.ticketRef) setSelected(el.dataset.ticketRef);
     };
     document.addEventListener("mouseover", pick);
     document.addEventListener("focusin", pick);
@@ -72,9 +72,9 @@ export function TicketShortcuts({
       const list = rows();
       if (list.length === 0) return;
       const from = openRef ?? selected;
-      const i = list.findIndex((el) => el.dataset.ticket === from);
+      const i = list.findIndex((el) => el.dataset.ticketRef === from);
       const next = list[i < 0 ? (dir === 1 ? 0 : list.length - 1) : Math.min(Math.max(i + dir, 0), list.length - 1)];
-      setSelected(next.dataset.ticket ?? null);
+      setSelected(next.dataset.ticketRef ?? null);
       next.focus({ preventScroll: true });
       next.scrollIntoView({ block: "nearest" });
       if (openRef) next.click(); // with a ticket open, J/K walk through tickets in the panel
@@ -85,11 +85,19 @@ export function TicketShortcuts({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented || e.repeat || e.isComposing || menu) return;
+      // Escape leaves a field (e.g. the new-ticket title after C) so the shortcuts work again;
+      // with a ticket open, CloseOnEscape does this.
+      if (e.key === "Escape" && !openRef && isTypingTarget(e.target) && e.target instanceof HTMLElement) {
+        e.target.blur();
+        return;
+      }
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const target = openRef ?? selected;
 
       if (key === "j" || key === "ArrowDown" || key === "k" || key === "ArrowUp") {
+        // with the side panel open, arrows belong to TicketKeyNav (board-aware); J/K still walk the rows
+        if (openRef && key.startsWith("Arrow")) return;
         if (!openRef && rows().length === 0) return;
         e.preventDefault();
         move(key === "j" || key === "ArrowDown" ? 1 : -1);

@@ -122,3 +122,6 @@ export function isTypingTarget(target: EventTarget | null) {
   if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return true;
   return Boolean(target.closest("[contenteditable='true'], [role='textbox']"));
 }
+
+/** Cookie that remembers whether the desktop sidebar is collapsed ("[" toggles it); read by the layout. */
+export const SIDEBAR_COOKIE = "sidebar";

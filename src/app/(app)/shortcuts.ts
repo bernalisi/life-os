@@ -20,12 +20,13 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: ["G", "N"], label: "Go to Notes" },
       { keys: ["G", "A"], label: "Go to Agents & tokens" },
       { keys: ["G", "1–9"], label: "Go to a page of the current module" },
+      { keys: ["["], label: "Collapse / expand the sidebar" },
     ],
   },
   {
     title: "Tickets (hovered, selected or open)",
     items: [
-      { keys: ["J", "K"], label: "Select next / previous (also ↓ ↑)" },
+      { keys: ["J", "K"], label: "Select next / previous (also ↓ ↑; ← → across board columns in the panel)" },
       { keys: ["↵"], label: "Open ticket (also O)" },
       { keys: ["P"], label: "Set priority, then 1–4" },
       { keys: ["S"], label: "Set status" },
