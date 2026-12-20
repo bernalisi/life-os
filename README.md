@@ -29,7 +29,8 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   signed webhook (Grok bot / any endpoint), MCP inbox (pull).
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
   Agents show their provider's mark (Claude, Grok, Gemini) next to their handle on the list, board, ticket panel,
-  runs, Agents page and assign pickers (`src/components/actor-icon.tsx`; provider from `config.provider`, a Claude
+  runs, Agents page, assign pickers and the assignee dropdowns of the list filter and ticket panel
+  (`src/components/actor-select.tsx`, `src/components/actor-icon.tsx`; provider from `config.provider`, a Claude
   adapter, or the handle). Grok and Gemini are flagged **not available yet**: no subscription-based adapter exists for
   them (seed adds `@gemini` with no adapter, so assigning it dispatches nothing).
 - **MCP server** (`/api/mcp`, 18 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
