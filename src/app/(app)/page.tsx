@@ -7,6 +7,8 @@ import { requireOwner } from "@/modules/core/session";
 import { listProjects, listTickets } from "@/modules/tasks/service";
 import { StatusBadge, PriorityTag, STATUS_LABEL, fmtDate } from "@/components/badges";
 import { TicketBoard } from "./ticket-board";
+import { TicketFilters } from "./ticket-filters";
+import { SearchIcon } from "@/components/ui/picker";
 import { loadTicket, TicketDetail } from "./tickets/ticket-detail";
 import { CloseOnEscape } from "./tickets/close-on-escape";
 import { TicketShortcuts, type ShortcutTicket } from "./tickets/ticket-shortcuts";
@@ -33,8 +35,9 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
   const view = sp.view === "board" ? "board" : "list";
   const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
-  const assignee = str(sp.assignee);
-  const project = str(sp.project);
+  const list = (v: unknown) => [v ?? []].flat().filter((x): x is string => typeof x === "string" && x !== "");
+  const assignee = list(sp.assignee);
+  const project = list(sp.project);
   const q = str(sp.q);
   const closed = sp.closed === "1";
   const open = str(sp.t)?.toUpperCase(); // ticket shown in the side panel, e.g. "T-12"
@@ -59,7 +62,9 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
 
   const qs = (patch: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
-    const merged = { view, assignee, project, q, closed: closed ? "1" : undefined, ...patch };
+    const merged = { view, q, closed: closed ? "1" : undefined, ...patch };
+    for (const v of project) u.append("project", v);
+    for (const v of assignee) u.append("assignee", v);
     for (const [k, v] of Object.entries(merged)) if (v) u.set(k, v);
     return `/?${u}`;
   };
@@ -88,34 +93,36 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Link href={qs({ project: undefined })} className={!project ? "btn" : "btn-ghost"}>All</Link>
-        {projects.map((x) => (
-          <Link key={x.id} href={qs({ project: x.name })} className={project === x.name ? "btn" : "btn-ghost"}>
-            {x.name}
-          </Link>
-        ))}
-      </div>
-
-      <form className="flex flex-wrap items-center gap-2 text-sm">
-        <input type="hidden" name="view" value={view} />
-        {project && <input type="hidden" name="project" value={project} />}
-        <input name="q" defaultValue={q} placeholder="Search…" className="input max-w-xs" />
-        <select name="assignee" defaultValue={assignee ?? ""} className="input max-w-48">
-          <option value="">Anyone</option>
-          {people.map((a) => (
-            <option key={a.id} value={a.handle}>@{a.handle}</option>
-          ))}
-        </select>
-        <label className="flex items-center gap-1 text-fg-secondary">
-          <input type="checkbox" name="closed" value="1" defaultChecked={closed} /> include closed
-        </label>
-        <button className="btn-ghost">Filter</button>
+        <form className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-1.5 focus-within:border-border-focus sm:w-64">
+          <SearchIcon className="size-4 shrink-0 text-fg-muted" />
+          <input type="hidden" name="view" value={view} />
+          {project.map((v) => <input key={`p-${v}`} type="hidden" name="project" value={v} />)}
+          {assignee.map((v) => <input key={`a-${v}`} type="hidden" name="assignee" value={v} />)}
+          {closed && <input type="hidden" name="closed" value="1" />}
+          <input name="q" defaultValue={q} placeholder="Search tickets…" aria-label="Search tickets" className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-placeholder" />
+        </form>
+        <TicketFilters
+          projects={projects.map((x) => x.name)}
+          people={people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent", provider: providerOf(a) }))}
+          project={project}
+          assignee={assignee}
+          closed={closed}
+          keep={{ view, q }}
+        />
         {overdueCount > 0 && <span className="font-medium text-danger">{overdueCount} overdue</span>}
-        <div className="ml-auto flex gap-1">
-          <Link href={qs({ view: "list" })} className={view === "list" ? "btn" : "btn-ghost"}>List</Link>
-          <Link href={qs({ view: "board" })} className={view === "board" ? "btn" : "btn-ghost"}>Board</Link>
+        <div className="ml-auto flex rounded-md bg-surface-tertiary p-0.5">
+          {(["list", "board"] as const).map((v) => (
+            <Link
+              key={v}
+              href={qs({ view: v })}
+              aria-current={view === v ? "page" : undefined}
+              className={`rounded-[5px] px-3 py-1 capitalize ${view === v ? "bg-surface font-medium text-fg shadow-xs" : "text-fg-secondary hover:text-fg"}`}
+            >
+              {v}
+            </Link>
+          ))}
         </div>
-      </form>
+      </div>
 
       {view === "board" ? (
         <TicketBoard

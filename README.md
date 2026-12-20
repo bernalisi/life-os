@@ -15,7 +15,7 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
 **Working**
 - **Tickets**: projects (by company / area), P1–P4 priorities, due dates with overdue highlighting, statuses
   `inbox → todo → in_progress → waiting → review → done`, comments, deliverables, activity log.
-  List view grouped by project (default) and board view; filter by project, assignee, text.
+  List view grouped by project (default) and board view; text search plus a Filters popover (several projects and assignees at once, include closed; the service accepts lists).
   On the board, drag a card to another column to change its status (optimistic, snaps back on error).
   Clicking a ticket opens it in a side panel (`/?t=T-12`, Esc closes, arrow keys move to the previous/next ticket; on the board ←/→ switch columns); `/tickets/T-12` is the full page.
   The owner can delete a ticket permanently (UI `D`, MCP `delete_ticket` and `DELETE /api/v1/tickets/:ref`
@@ -29,7 +29,8 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   signed webhook (Grok bot / any endpoint), MCP inbox (pull).
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
   Agents show their provider's mark (Claude, Grok, Gemini) next to their handle on the list, board, ticket panel,
-  runs, Agents page and assign pickers (`src/components/actor-icon.tsx`; provider from `config.provider`, a Claude
+  runs, Agents page, assign pickers and the Filters popover and the ticket panel's assignee dropdown
+  (`src/components/actor-select.tsx`, `src/components/actor-icon.tsx`; provider from `config.provider`, a Claude
   adapter, or the handle). Grok and Gemini are flagged **not available yet**: no subscription-based adapter exists for
   them (seed adds `@gemini` with no adapter, so assigning it dispatches nothing).
 - **MCP server** (`/api/mcp`, 18 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.

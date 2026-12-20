@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ActorTag, isAvailableProvider, providerOf, UnavailableTag, UNAVAILABLE_LABEL } from "@/components/actor-icon";
+import { ActorTag, isAvailableProvider, providerOf, UnavailableTag } from "@/components/actor-icon";
+import { ActorSelect } from "@/components/actor-select";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { actors, PRIORITIES, TICKET_STATUSES, TERMINAL_RUN_STATUSES } from "@/db/schema";
@@ -167,16 +168,22 @@ export function TicketDetail({ data, variant, closeHref }: { data: Data; variant
               </span>
             )}
           </div>
-          <select name="assignee" defaultValue={d.assignee?.handle ?? ""} className="input">
-            <option value="">Unassigned</option>
-            {people.map((a) => (
-              <option key={a.id} value={a.handle}>
-                {a.kind === "agent" ? "🤖 " : "👤 "}
-                {a.name} {a.adapter ? `(${a.adapter.replace("_", " ")})` : ""}
-                {isAvailableProvider(providerOf(a)) ? "" : ` · ${UNAVAILABLE_LABEL}`}
-              </option>
-            ))}
-          </select>
+          <ActorSelect
+            name="assignee"
+            label="Assignee"
+            defaultValue={d.assignee?.handle ?? ""}
+            options={[
+              { value: "", label: "Unassigned" },
+              ...people.map((a) => ({
+                value: a.handle,
+                label: a.name,
+                detail: a.adapter ? `(${a.adapter.replace("_", " ")})` : undefined,
+                kind: a.kind,
+                provider: providerOf(a),
+                unavailable: !isAvailableProvider(providerOf(a)),
+              })),
+            ]}
+          />
           <textarea name="instructions" rows={3} className="input" placeholder="Instructions for this run (optional)" />
           <button className="btn w-full">{d.assignee ? "Re-assign / re-dispatch" : "Assign"}</button>
           <p className="text-xs text-fg-muted">Assigning to an agent pushes the work to it now. Re-assigning cancels open runs.</p>
