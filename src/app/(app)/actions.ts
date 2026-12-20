@@ -31,6 +31,7 @@ export async function createTicketAction(f: FormData) {
     description: str(f, "description"),
     priority: oneOf<Priority>(str(f, "priority"), PRIORITIES),
     dueAt: dateOrNull(str(f, "due")),
+    project: str(f, "project") || null,
     assignee: str(f, "assignee") || null,
   });
   revalidatePath("/");
@@ -47,6 +48,7 @@ export async function updateTicketAction(ref: string, f: FormData) {
     priority: oneOf<Priority>(str(f, "priority"), PRIORITIES),
     dueAt: dateOrNull(str(f, "due")),
     labels: labels(str(f, "labels")),
+    project: str(f, "project") || null,
   });
   revalidatePath(`/tickets/${ref}`);
 }

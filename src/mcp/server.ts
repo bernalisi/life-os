@@ -30,11 +30,17 @@ const ticketRef = z.string().describe('Ticket reference: "T-42", "42" or the tic
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}/).describe("ISO date, e.g. 2027-01-15");
 
 /** Compact ticket shape for listings, so agents don't burn context on full rows. */
-const brief = (t: { ticket: { number: number; title: string; status: string; priority: string; dueAt: Date | null; labels: string[] }; assignee?: { handle: string } | null }) => ({
+const P_LABEL: Record<string, string> = { urgent: "P1", high: "P2", normal: "P3", low: "P4" };
+const brief = (t: {
+  ticket: { number: number; title: string; status: string; priority: string; dueAt: Date | null; labels: string[] };
+  assignee?: { handle: string } | null;
+  project?: { name: string } | null;
+}) => ({
   key: `T-${t.ticket.number}`,
   title: t.ticket.title,
+  project: t.project?.name ?? null,
   status: t.ticket.status,
-  priority: t.ticket.priority,
+  priority: P_LABEL[t.ticket.priority] ?? t.ticket.priority,
   due: t.ticket.dueAt?.toISOString().slice(0, 10) ?? null,
   assignee: t.assignee?.handle ?? null,
   labels: t.ticket.labels,
@@ -88,13 +94,14 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
         inputSchema: {
           status: z.array(z.enum(TICKET_STATUSES)).optional(),
           assignee: z.string().optional().describe('Actor handle, e.g. "me", "claude"'),
+          project: z.string().optional().describe('Project name, e.g. "Mokaflor"'),
           q: z.string().optional().describe("Text search in title/description"),
           include_closed: z.boolean().optional(),
           limit: z.number().int().min(1).max(200).optional(),
         },
       },
       safe(async (a) =>
-        (await tasks.listTickets(db, p, { status: a.status, assignee: a.assignee, q: a.q, includeClosed: a.include_closed, limit: a.limit ?? 50 })).map(brief),
+        (await tasks.listTickets(db, p, { status: a.status, assignee: a.assignee, project: a.project, q: a.q, includeClosed: a.include_closed, limit: a.limit ?? 50 })).map(brief),
       ),
     );
 
@@ -123,6 +130,12 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
     );
 
     server.registerTool(
+      "list_projects",
+      { description: "Projects (companies / areas of life) tickets are grouped by.", inputSchema: {} },
+      safe(async () => (await tasks.listProjects(db)).map((x) => ({ name: x.name, description: x.description }))),
+    );
+
+    server.registerTool(
       "list_actors",
       { description: "People and agents tickets can be assigned to.", inputSchema: {} },
       safe(async () =>
@@ -145,9 +158,10 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
           title: z.string().min(1),
           description: z.string().optional().describe("Markdown"),
           acceptance: z.string().optional().describe("Definition of done (markdown checklist)"),
-          priority: z.enum(PRIORITIES).optional(),
+          priority: z.enum(PRIORITIES).optional().describe("urgent=P1, high=P2, normal=P3, low=P4"),
           due_date: date.optional(),
           labels: z.array(z.string()).optional(),
+          project: z.string().optional().describe("Project name (created if new), e.g. a company or area of life"),
           assignee: z.string().optional().describe('Handle, e.g. "me" or "claude"'),
           instructions: z.string().optional().describe("Extra instructions for the assigned agent"),
         },
@@ -160,6 +174,7 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
           priority: a.priority,
           dueAt: a.due_date ? new Date(a.due_date) : undefined,
           labels: a.labels,
+          project: a.project,
           assignee: a.assignee,
           instructions: a.instructions,
         });
@@ -177,9 +192,10 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
           description: z.string().optional(),
           acceptance: z.string().optional(),
           status: z.enum(TICKET_STATUSES).optional(),
-          priority: z.enum(PRIORITIES).optional(),
+          priority: z.enum(PRIORITIES).optional().describe("urgent=P1, high=P2, normal=P3, low=P4"),
           due_date: date.nullable().optional(),
           labels: z.array(z.string()).optional(),
+          project: z.string().nullable().optional().describe("Project name; null removes it"),
         },
       },
       safe(async (a) => {
@@ -190,6 +206,7 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
           status: a.status,
           priority: a.priority,
           labels: a.labels,
+          project: a.project,
           dueAt: a.due_date === undefined ? undefined : a.due_date ? new Date(a.due_date) : null,
         });
         return { key: `T-${t.number}`, status: t.status };

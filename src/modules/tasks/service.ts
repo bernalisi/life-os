@@ -54,7 +54,8 @@ export async function resolveActor(db: Db, ref: string): Promise<Actor> {
 export interface TicketFilter {
   status?: TicketStatus[];
   assignee?: string; // id or handle
-  projectId?: string;
+  /** project id or name */
+  project?: string;
   q?: string;
   includeClosed?: boolean;
   limit?: number;
@@ -66,7 +67,11 @@ export async function listTickets(db: Db, p: Principal, f: TicketFilter = {}) {
   if (f.status?.length) where.push(inArray(tickets.status, f.status));
   else if (!f.includeClosed) where.push(notInArray(tickets.status, ["done", "cancelled"]));
   if (f.assignee) where.push(eq(tickets.assigneeId, (await resolveActor(db, f.assignee)).id));
-  if (f.projectId) where.push(eq(tickets.projectId, f.projectId));
+  if (f.project) {
+    const prj = await findProject(db, f.project);
+    if (!prj) return [];
+    where.push(eq(tickets.projectId, prj.id));
+  }
   if (f.q) {
     const q = `%${f.q}%`;
     where.push(or(ilike(tickets.title, q), ilike(tickets.description, q))!);
@@ -137,6 +142,8 @@ export interface TicketInput {
   status?: TicketStatus;
   priority?: Priority;
   projectId?: string | null;
+  /** project name or id; created if it doesn't exist. null = no project */
+  project?: string | null;
   labels?: string[];
   dueAt?: Date | null;
   parentId?: string | null;
@@ -155,6 +162,7 @@ export async function createTicket(
 ) {
   requireScope(p, "tasks:write");
   if (!input.title?.trim()) throw new AppError("title is required");
+  const projectId = input.project !== undefined ? await projectIdFor(db, p, input.project) : (input.projectId ?? null);
   const id = newId("tkt");
   const [ticket] = await db
     .insert(tickets)
@@ -165,7 +173,7 @@ export async function createTicket(
       acceptance: input.acceptance ?? "",
       status: gateStatus(p, input.status) ?? (input.assignee ? "todo" : "inbox"),
       priority: input.priority ?? "normal",
-      projectId: input.projectId ?? null,
+      projectId,
       labels: input.labels ?? [],
       dueAt: input.dueAt ?? null,
       parentId: input.parentId ?? null,
@@ -183,6 +191,7 @@ export async function updateTicket(db: Db, p: Principal, ref: string, patch: Par
   const current = await resolveTicket(db, ref);
   const status = gateStatus(p, patch.status);
   const values: Partial<Ticket> = { updatedAt: new Date() };
+  if (patch.project !== undefined) values.projectId = await projectIdFor(db, p, patch.project);
   for (const k of ["title", "description", "acceptance", "priority", "projectId", "labels", "dueAt", "parentId"] as const) {
     if (patch[k] !== undefined) (values as Record<string, unknown>)[k] = patch[k];
   }
@@ -418,6 +427,22 @@ export async function reportRun(
 }
 
 // ------------------------------------------------------------------ projects
+
+/** Finds a project by id or (case-insensitive) name. */
+export async function findProject(db: Db, ref: string) {
+  const r = ref.trim();
+  const [prj] = await db
+    .select()
+    .from(projects)
+    .where(or(eq(projects.id, r), sql`lower(${projects.name}) = lower(${r})`))
+    .limit(1);
+  return prj ?? null;
+}
+
+async function projectIdFor(db: Db, p: Principal, ref: string | null): Promise<string | null> {
+  if (ref === null || !ref.trim()) return null;
+  return (await findProject(db, ref))?.id ?? (await createProject(db, p, ref.trim())).id;
+}
 
 export async function listProjects(db: Db) {
   return db.select().from(projects).where(eq(projects.archived, false)).orderBy(asc(projects.name));

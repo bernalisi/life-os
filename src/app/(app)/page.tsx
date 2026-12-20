@@ -1,35 +1,74 @@
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { actors, type TicketStatus } from "@/db/schema";
+import { actors, PRIORITIES, type TicketStatus } from "@/db/schema";
 import { requireOwner } from "@/modules/core/session";
-import { listTickets } from "@/modules/tasks/service";
-import { StatusBadge, PriorityTag, STATUS_LABEL, fmtDate } from "@/components/badges";
+import { listProjects, listTickets } from "@/modules/tasks/service";
+import { StatusBadge, PriorityTag, PRIORITY_OPTION, STATUS_LABEL, fmtDate } from "@/components/badges";
 import { createTicketAction } from "./actions";
 
 const COLUMNS: TicketStatus[] = ["inbox", "todo", "in_progress", "waiting", "review"];
 
+type Row = Awaited<ReturnType<typeof listTickets>>[number];
+
+function isOverdue(d: Date | null) {
+  if (!d) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return new Date(d) < today;
+}
+
+function Due({ date }: { date: Date | null }) {
+  if (!date) return null;
+  return <span className={isOverdue(date) ? "font-medium text-red-600" : ""}>{fmtDate(date)}</span>;
+}
+
 export default async function TicketsPage({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
-  const view = sp.view === "list" ? "list" : "board";
-  const assignee = typeof sp.assignee === "string" ? sp.assignee : undefined;
-  const q = typeof sp.q === "string" ? sp.q : undefined;
+  const view = sp.view === "board" ? "board" : "list";
+  const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+  const assignee = str(sp.assignee);
+  const project = str(sp.project);
+  const q = str(sp.q);
   const closed = sp.closed === "1";
 
   const db = await getDb();
   const p = await requireOwner();
-  const [rows, people] = await Promise.all([
-    listTickets(db, p, { assignee, q, includeClosed: closed }),
+  const [rows, people, projects] = await Promise.all([
+    listTickets(db, p, { assignee, project, q, includeClosed: closed }),
     db.select().from(actors).where(eq(actors.active, true)).orderBy(asc(actors.kind), asc(actors.handle)),
+    listProjects(db),
   ]);
-  const overdue = (d: Date | null) => d && new Date(d) < new Date();
+  const overdueCount = rows.filter((r) => isOverdue(r.ticket.dueAt) && !["done", "cancelled"].includes(r.ticket.status)).length;
+
+  // list view: group by project, in project-name order, "No project" last
+  const groups = new Map<string, Row[]>();
+  for (const r of rows) {
+    const key = r.project?.name ?? "";
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  const groupNames = [...groups.keys()].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
+
+  const qs = (patch: Record<string, string | undefined>) => {
+    const u = new URLSearchParams();
+    const merged = { view, assignee, project, q, closed: closed ? "1" : undefined, ...patch };
+    for (const [k, v] of Object.entries(merged)) if (v) u.set(k, v);
+    return `/?${u}`;
+  };
 
   return (
     <div className="space-y-6">
       <form action={createTicketAction} className="card flex flex-wrap items-end gap-2">
         <div className="min-w-64 flex-1">
           <label className="label">New ticket</label>
-          <input name="title" className="input" placeholder="What needs to happen? e.g. Draft salary-raise proposal for Marco" required />
+          <input name="title" className="input" placeholder="What needs to happen?" required />
+        </div>
+        <div>
+          <label className="label">Project</label>
+          <input name="project" list="projects" defaultValue={project} className="input w-40" placeholder="—" />
+          <datalist id="projects">
+            {projects.map((x) => <option key={x.id} value={x.name} />)}
+          </datalist>
         </div>
         <div>
           <label className="label">Assign</label>
@@ -46,10 +85,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
         <div>
           <label className="label">Priority</label>
           <select name="priority" className="input" defaultValue="normal">
-            <option value="urgent">Urgent</option>
-            <option value="high">High</option>
-            <option value="normal">Normal</option>
-            <option value="low">Low</option>
+            {PRIORITIES.map((x) => <option key={x} value={x}>{PRIORITY_OPTION[x]}</option>)}
           </select>
         </div>
         <div>
@@ -60,8 +96,18 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
         <button className="btn-ghost" name="open" value="1">Add &amp; open</button>
       </form>
 
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <Link href={qs({ project: undefined })} className={!project ? "btn" : "btn-ghost"}>All</Link>
+        {projects.map((x) => (
+          <Link key={x.id} href={qs({ project: x.name })} className={project === x.name ? "btn" : "btn-ghost"}>
+            {x.name}
+          </Link>
+        ))}
+      </div>
+
       <form className="flex flex-wrap items-center gap-2 text-sm">
         <input type="hidden" name="view" value={view} />
+        {project && <input type="hidden" name="project" value={project} />}
         <input name="q" defaultValue={q} placeholder="Search…" className="input max-w-xs" />
         <select name="assignee" defaultValue={assignee ?? ""} className="input max-w-48">
           <option value="">Anyone</option>
@@ -73,9 +119,10 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
           <input type="checkbox" name="closed" value="1" defaultChecked={closed} /> include closed
         </label>
         <button className="btn-ghost">Filter</button>
+        {overdueCount > 0 && <span className="font-medium text-red-600">{overdueCount} overdue</span>}
         <div className="ml-auto flex gap-1">
-          <Link href="/?view=board" className={view === "board" ? "btn" : "btn-ghost"}>Board</Link>
-          <Link href="/?view=list" className={view === "list" ? "btn" : "btn-ghost"}>List</Link>
+          <Link href={qs({ view: "list" })} className={view === "list" ? "btn" : "btn-ghost"}>List</Link>
+          <Link href={qs({ view: "board" })} className={view === "board" ? "btn" : "btn-ghost"}>Board</Link>
         </div>
       </form>
 
@@ -89,7 +136,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                   {STATUS_LABEL[col]} <span>{items.length}</span>
                 </h2>
                 <div className="space-y-2">
-                  {items.map(({ ticket, assignee: a }) => (
+                  {items.map(({ ticket, assignee: a, project: prj }) => (
                     <Link
                       key={ticket.id}
                       href={`/tickets/T-${ticket.number}`}
@@ -98,12 +145,13 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                       <div className="mb-1 flex items-center gap-2 text-xs text-zinc-500">
                         <span className="font-mono">T-{ticket.number}</span>
                         <PriorityTag priority={ticket.priority} />
-                        {ticket.dueAt && (
-                          <span className={overdue(ticket.dueAt) ? "text-red-600" : ""}>{fmtDate(ticket.dueAt)}</span>
-                        )}
+                        <span className="ml-auto"><Due date={ticket.dueAt} /></span>
                       </div>
                       <div className="font-medium leading-snug">{ticket.title}</div>
-                      {a && <div className="mt-1 text-xs text-zinc-500">{a.kind === "agent" ? "🤖" : "👤"} @{a.handle}</div>}
+                      <div className="mt-1 flex gap-2 text-xs text-zinc-500">
+                        {prj && <span>{prj.name}</span>}
+                        {a && <span className="ml-auto">{a.kind === "agent" ? "🤖" : "👤"} @{a.handle}</span>}
+                      </div>
                     </Link>
                   ))}
                 </div>
@@ -112,18 +160,26 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
           })}
         </div>
       ) : (
-        <div className="card divide-y divide-zinc-100 p-0 dark:divide-zinc-800">
-          {rows.length === 0 && <p className="p-4 text-sm text-zinc-500">No tickets.</p>}
-          {rows.map(({ ticket, assignee: a, project }) => (
-            <Link key={ticket.id} href={`/tickets/T-${ticket.number}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-              <span className="w-14 font-mono text-xs text-zinc-500">T-{ticket.number}</span>
-              <StatusBadge status={ticket.status} />
-              <span className="flex-1 truncate font-medium">{ticket.title}</span>
-              {project && <span className="text-xs text-zinc-500">{project.name}</span>}
-              <PriorityTag priority={ticket.priority} />
-              <span className={`w-16 text-right text-xs ${overdue(ticket.dueAt) ? "text-red-600" : "text-zinc-500"}`}>{fmtDate(ticket.dueAt)}</span>
-              <span className="w-24 truncate text-right text-xs text-zinc-500">{a ? `@${a.handle}` : ""}</span>
-            </Link>
+        <div className="space-y-4">
+          {rows.length === 0 && <p className="card text-sm text-zinc-500">No tickets.</p>}
+          {groupNames.map((name) => (
+            <section key={name || "none"} className="card p-0">
+              <h2 className="border-b border-zinc-100 px-4 py-2 text-sm font-semibold dark:border-zinc-800">
+                {name || "No project"} <span className="font-normal text-zinc-500">· {groups.get(name)!.length}</span>
+              </h2>
+              <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                {groups.get(name)!.map(({ ticket, assignee: a }) => (
+                  <Link key={ticket.id} href={`/tickets/T-${ticket.number}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                    <span className="w-12 font-mono text-xs text-zinc-500">T-{ticket.number}</span>
+                    <PriorityTag priority={ticket.priority} />
+                    <span className="flex-1 truncate font-medium">{ticket.title}</span>
+                    <StatusBadge status={ticket.status} />
+                    <span className="w-16 text-right text-xs text-zinc-500"><Due date={ticket.dueAt} /></span>
+                    <span className="w-20 truncate text-right text-xs text-zinc-500">{a ? `@${a.handle}` : ""}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}

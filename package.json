@@ -13,7 +13,8 @@
     "db:migrate": "tsx scripts/migrate.mts",
     "db:seed": "tsx scripts/seed.mts",
     "setup:claude": "tsx scripts/setup-claude.mts",
-    "token": "tsx scripts/create-token.mts"
+    "token": "tsx scripts/create-token.mts",
+    "import:tickets": "tsx scripts/import-tickets.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

@@ -12,6 +12,7 @@ export const PATCH = withPrincipal<{ ref: string }>(async (req, { db, p, params 
     status?: TicketStatus;
     priority?: Priority;
     labels?: string[];
+    project?: string | null;
     due_date?: string | null;
   }>(req);
   return updateTicket(db, p, params.ref, {

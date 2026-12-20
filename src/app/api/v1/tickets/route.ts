@@ -8,10 +8,11 @@ export const GET = withPrincipal(async (req, { db, p }) => {
   const rows = await listTickets(db, p, {
     status,
     assignee: u.searchParams.get("assignee") ?? undefined,
+    project: u.searchParams.get("project") ?? undefined,
     q: u.searchParams.get("q") ?? undefined,
     includeClosed: u.searchParams.get("include_closed") === "true",
   });
-  return { tickets: rows.map((r) => ({ ...r.ticket, key: `T-${r.ticket.number}`, assignee: r.assignee?.handle ?? null })) };
+  return { tickets: rows.map((r) => ({ ...r.ticket, key: `T-${r.ticket.number}`, assignee: r.assignee?.handle ?? null, project: r.project?.name ?? null })) };
 });
 
 export const POST = withPrincipal(async (req, { db, p }) => {
@@ -22,6 +23,7 @@ export const POST = withPrincipal(async (req, { db, p }) => {
     priority?: Priority;
     due_date?: string;
     labels?: string[];
+    project?: string;
     assignee?: string;
     instructions?: string;
   }>(req);
@@ -31,6 +33,7 @@ export const POST = withPrincipal(async (req, { db, p }) => {
     acceptance: b.acceptance,
     priority: b.priority,
     labels: b.labels,
+    project: b.project,
     dueAt: b.due_date ? new Date(b.due_date) : undefined,
     assignee: b.assignee,
     instructions: b.instructions,

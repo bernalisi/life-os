@@ -25,15 +25,22 @@ export function StatusBadge({ status }: { status: TicketStatus }) {
 }
 
 const PRIORITY_STYLE: Record<Priority, string> = {
-  urgent: "text-red-600",
-  high: "text-orange-600",
-  normal: "text-zinc-500",
-  low: "text-zinc-400",
+  urgent: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
+  high: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
+  normal: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
+  low: "bg-zinc-100 text-zinc-400 dark:bg-zinc-800",
+};
+
+export const PRIORITY_LABEL: Record<Priority, string> = { urgent: "P1", high: "P2", normal: "P3", low: "P4" };
+export const PRIORITY_OPTION: Record<Priority, string> = {
+  urgent: "P1 · Urgent",
+  high: "P2 · High",
+  normal: "P3 · Normal",
+  low: "P4 · Low",
 };
 
 export function PriorityTag({ priority }: { priority: Priority }) {
-  if (priority === "normal") return null;
-  return <span className={`text-xs font-medium uppercase ${PRIORITY_STYLE[priority]}`}>{priority}</span>;
+  return <span className={`rounded px-1 text-[11px] font-semibold ${PRIORITY_STYLE[priority]}`}>{PRIORITY_LABEL[priority]}</span>;
 }
 
 const RUN_STYLE: Record<RunStatus, string> = {

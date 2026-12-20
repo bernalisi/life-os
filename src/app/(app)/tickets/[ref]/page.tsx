@@ -4,9 +4,9 @@ import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { actors, PRIORITIES, TICKET_STATUSES, TERMINAL_RUN_STATUSES } from "@/db/schema";
 import { requireOwner } from "@/modules/core/session";
-import { getTicketDetail } from "@/modules/tasks/service";
+import { getTicketDetail, listProjects } from "@/modules/tasks/service";
 import { AppError } from "@/lib/errors";
-import { StatusBadge, RunStatusTag, STATUS_LABEL, fmtDateTime } from "@/components/badges";
+import { StatusBadge, RunStatusTag, STATUS_LABEL, PRIORITY_OPTION, fmtDateTime } from "@/components/badges";
 import {
   assignAction,
   cancelRunAction,
@@ -34,6 +34,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">
     if (e instanceof AppError && e.status === 404) notFound();
     throw e;
   }
+  const projects = await listProjects(db);
   const people = await db.select().from(actors).where(eq(actors.active, true)).orderBy(asc(actors.kind), asc(actors.handle));
   const { ticket, key } = d;
   const update = updateTicketAction.bind(null, key);
@@ -64,7 +65,14 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">
             <label className="label">Definition of done (agents are graded against it)</label>
             <textarea name="acceptance" defaultValue={ticket.acceptance} rows={3} className="input font-mono text-[13px]" placeholder={"- One-page proposal in Italian\n- Includes salary benchmark and proposed raise"} />
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <div>
+              <label className="label">Project</label>
+              <input name="project" list="projects" defaultValue={d.project?.name ?? ""} className="input" />
+              <datalist id="projects">
+                {projects.map((x) => <option key={x.id} value={x.name} />)}
+              </datalist>
+            </div>
             <div>
               <label className="label">Status</label>
               <select name="status" defaultValue={ticket.status} className="input">
@@ -74,7 +82,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">
             <div>
               <label className="label">Priority</label>
               <select name="priority" defaultValue={ticket.priority} className="input">
-                {PRIORITIES.map((s) => <option key={s} value={s}>{s}</option>)}
+                {PRIORITIES.map((s) => <option key={s} value={s}>{PRIORITY_OPTION[s]}</option>)}
               </select>
             </div>
             <div>
