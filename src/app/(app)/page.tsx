@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ActorTag, isClaudeActor } from "@/components/actor-icon";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { actors, type TicketStatus } from "@/db/schema";
@@ -143,7 +144,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                   <div className="font-medium leading-snug">{ticket.title}</div>
                   <div className="mt-1 flex gap-2 text-xs text-fg-muted">
                     {prj && <span>{prj.name}</span>}
-                    {a && <span className="ml-auto">{a.kind === "agent" ? "🤖" : "👤"} @{a.handle}</span>}
+                    {a && <ActorTag actor={a} className="ml-auto" />}
                   </div>
                 </Link>
               ),
@@ -171,7 +172,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                     <span className="flex-1 truncate font-medium">{ticket.title}</span>
                     <StatusBadge status={ticket.status} />
                     <span className="w-16 text-right text-xs text-fg-muted"><Due date={ticket.dueAt} /></span>
-                    <span className="w-20 truncate text-right text-xs text-fg-muted">{a ? `@${a.handle}` : ""}</span>
+                    <span className="flex w-24 justify-end text-xs text-fg-muted">{a && <ActorTag actor={a} />}</span>
                   </Link>
                 ))}
               </div>
@@ -182,7 +183,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
 
       <TicketShortcuts
         tickets={shortcutTickets}
-        people={people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent" }))}
+        people={people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent", claude: isClaudeActor(a) }))}
         openRef={panel?.d.key ?? null}
         afterDeleteHref={closeHref}
       />

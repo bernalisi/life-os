@@ -1,5 +1,6 @@
 "use client";
 
+import { ActorIcon } from "@/components/actor-icon";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Priority } from "@/db/schema";
@@ -10,7 +11,7 @@ import { createTicketAction, newTicketOptionsAction, type NewTicket } from "../a
 import { isTypingTarget } from "../nav";
 import { dueOptions, parseDay } from "../shortcuts";
 
-type Person = { handle: string; name: string; agent: boolean };
+type Person = { handle: string; name: string; agent: boolean; claude?: boolean };
 type Field = "priority" | "assign" | "project" | "due";
 
 /** ⌥ + key inside the dialog (plain key when focus is not in a text field). `code`, so macOS ⌥ letters still match. */
@@ -133,6 +134,7 @@ export function NewTicketDialog({ open, onClose, defaultProject }: { open: boole
       ...options.people.map((p) => ({
         id: p.handle,
         label: `@${p.handle} · ${p.name}`,
+        icon: <ActorIcon actor={{ kind: p.agent ? "agent" : "human", adapter: p.claude ? "claude" : null }} />,
         detail: p.agent ? "agent: dispatches the ticket" : undefined,
         checked: p.handle === draft.assignee,
       })),

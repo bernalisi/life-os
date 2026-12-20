@@ -28,6 +28,8 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   and a cron sweeper. Adapters: Claude Code routine (runs on your claude.ai plan), Claude Managed Agents (API),
   signed webhook (Grok bot / any endpoint), MCP inbox (pull).
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
+  Agents dispatched to Claude (routine or Managed Agents) show the Claude mark next to their handle on the list,
+  board, ticket panel, runs and assign pickers (`src/components/actor-icon.tsx`).
 - **MCP server** (`/api/mcp`, 18 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
 - **Notes**: markdown notes, tags, pinning, links to tickets.
 - **Navigation**: left sidebar, one entry per module (Tasks, Notes; Finance "Soon"), the active module's pages
