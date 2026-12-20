@@ -17,7 +17,7 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   `inbox → todo → in_progress → waiting → review → done`, comments, deliverables, activity log.
   List view grouped by project (default) and board view; filter by project, assignee, text.
   On the board, drag a card to another column to change its status (optimistic, snaps back on error).
-  Clicking a ticket opens it in a side panel (`/?t=T-12`, Esc closes); `/tickets/T-12` is the full page.
+  Clicking a ticket opens it in a side panel (`/?t=T-12`, Esc closes, arrow keys move to the previous/next ticket; on the board ←/→ switch columns); `/tickets/T-12` is the full page.
 - **Agents & push dispatch**: assigning a ticket to an agent queues a run and pushes it immediately, with retries
   and a cron sweeper. Adapters: Claude Managed Agents, signed webhook (Grok bot / any endpoint), MCP inbox (pull).
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).

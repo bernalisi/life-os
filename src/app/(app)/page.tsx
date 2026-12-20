@@ -9,6 +9,7 @@ import { createTicketAction } from "./actions";
 import { TicketBoard } from "./ticket-board";
 import { loadTicket, TicketDetail } from "./tickets/ticket-detail";
 import { CloseOnEscape } from "./tickets/close-on-escape";
+import { TicketKeyNav } from "./tickets/ticket-key-nav";
 
 const COLUMNS: TicketStatus[] = ["inbox", "todo", "in_progress", "waiting", "review"];
 
@@ -62,6 +63,14 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
   };
   const closeHref = qs({});
   const rowClass = (n: number) => (open === `T-${n}` ? "bg-surface-selected" : "");
+
+  // arrow-key navigation order in the side panel: the list's rows, or the board's columns
+  const refOf = (r: Row) => `T-${r.ticket.number}`;
+  const navColumns =
+    view === "board"
+      ? COLUMNS.map((status) => rows.filter((r) => r.ticket.status === status).map(refOf))
+      : [groupNames.flatMap((name) => groups.get(name)!.map(refOf))];
+  const navHrefs = Object.fromEntries(rows.map((r) => [refOf(r), qs({ t: refOf(r) })]));
 
   return (
     <div className="space-y-6">
@@ -147,6 +156,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                   href={qs({ t: `T-${ticket.number}` })}
                   scroll={false}
                   draggable={false}
+                  data-ticket-ref={`T-${ticket.number}`}
                   className={`block rounded-md border p-2.5 text-sm shadow-xs hover:border-border-strong ${
                     open === `T-${ticket.number}` ? "border-border-strong bg-surface-selected" : "border-border bg-surface"
                   }`}
@@ -179,6 +189,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                     key={ticket.id}
                     href={qs({ t: `T-${ticket.number}` })}
                     scroll={false}
+                    data-ticket-ref={`T-${ticket.number}`}
                     className={`flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-surface-hover ${rowClass(ticket.number)}`}
                   >
                     <span className="w-12 font-mono text-xs text-fg-muted">T-{ticket.number}</span>
@@ -198,6 +209,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
       {open && (
         <>
           <CloseOnEscape href={closeHref} />
+          <TicketKeyNav open={open} columns={navColumns} hrefs={navHrefs} />
           <Link href={closeHref} scroll={false} aria-label="Close ticket" className="fixed inset-0 z-overlay hidden bg-scrim sm:block" />
           <aside
             key={open}

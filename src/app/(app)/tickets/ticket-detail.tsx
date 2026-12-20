@@ -74,7 +74,7 @@ export function TicketDetail({ data, variant, closeHref }: { data: Data; variant
               </>
             )}
             {panel && closeHref && (
-              <Link href={closeHref} scroll={false} className="btn-ghost" aria-label="Close" title="Close (Esc)">✕</Link>
+              <Link href={closeHref} scroll={false} className="btn-ghost" aria-label="Close" title="Close (Esc) · ↑ ↓ previous / next ticket">✕</Link>
             )}
           </span>
         </div>
