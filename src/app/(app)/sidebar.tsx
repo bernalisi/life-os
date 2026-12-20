@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { MODULE_NAV, SIDEBAR_COOKIE, SYSTEM_NAV, type NavModule, type NavPage } from "./nav";
-
-function moduleActive(m: NavModule, pathname: string) {
-  return m.paths.some((p) => (p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(`${p}/`)));
-}
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Kbd, KbdPair } from "@/components/ui/kbd";
+import { CommandPalette, SearchIcon } from "./command-palette";
+import { ShortcutsHelp } from "./shortcuts-help";
+import { GO_SEQUENCE_MS, MODULE_NAV, NEW_TICKET_INPUT, SIDEBAR_COOKIE, SYSTEM_NAV, isTypingTarget, moduleActive, resolveGoKey, type NavModule, type NavPage } from "./nav";
 
 function pageActive(page: NavPage, pathname: string, sp: URLSearchParams) {
   const [path] = page.href.split("?");
@@ -39,7 +39,8 @@ function ModuleItem({ m, pathname, sp, onNavigate }: { m: NavModule; pathname: s
           active ? "font-semibold text-accent" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
         } ${active && !m.pages ? "bg-surface-selected" : ""}`}
       >
-        {m.label}
+        <span className="flex-1">{m.label}</span>
+        {m.letter && <Shortcut keys={["G", m.letter]} />}
       </Link>
       {active && m.pages && (
         <ul className="mt-0.5 space-y-0.5">
@@ -50,11 +51,12 @@ function ModuleItem({ m, pathname, sp, onNavigate }: { m: NavModule; pathname: s
                 <Link
                   href={p.href}
                   onClick={onNavigate}
-                  className={`block rounded-md py-1.5 pl-7 pr-2.5 text-base ${
+                  className={`flex items-center rounded-md py-1.5 pl-7 pr-2.5 text-base ${
                     on ? "bg-surface-selected font-medium text-fg" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
                   }`}
                 >
-                  {p.label}
+                  <span className="flex-1">{p.label}</span>
+                  {p.shortcut && <Shortcut keys={["G", String(p.shortcut)]} />}
                 </Link>
               </li>
             );
@@ -65,9 +67,96 @@ function ModuleItem({ m, pathname, sp, onNavigate }: { m: NavModule; pathname: s
   );
 }
 
-function isTyping(t: EventTarget | null) {
-  const el = t as HTMLElement | null;
-  return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+/** Key hint on a nav row; keyboard shortcuts are desktop-only. */
+function Shortcut({ keys }: { keys: string[] }) {
+  return (
+    <span className="hidden md:contents">
+      <KbdPair keys={keys} />
+    </span>
+  );
+}
+
+/**
+ * Global shortcuts: ⌘K / Ctrl+K toggles the palette, `G` then a letter/number navigates,
+ * `C` creates a ticket, `?` lists the shortcuts, `[` collapses the sidebar. Listens in the capture phase so it runs before
+ * page-level handlers (ticket shortcuts), and marks the keys it consumes with preventDefault.
+ */
+function useNavShortcuts(
+  pathname: string,
+  setPalette: (fn: (open: boolean) => boolean) => void,
+  toggleHelp: () => void,
+  toggleSidebar: () => void,
+) {
+  const router = useRouter();
+  const pathRef = useRef(pathname);
+  useEffect(() => {
+    pathRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
+    let armedUntil = 0;
+    function onKey(e: KeyboardEvent) {
+      if (e.repeat || e.isComposing) return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((open) => !open);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (document.querySelector('[aria-modal="true"]')) return; // a menu or dialog is open
+      if (Date.now() < armedUntil) {
+        if (e.key === "Shift") return; // a bare modifier must not disarm the sequence
+        armedUntil = 0;
+        e.preventDefault(); // the key after G is never a shortcut of its own
+        const href = resolveGoKey(e.key, pathRef.current);
+        if (href) router.push(href);
+        return;
+      }
+      if (e.shiftKey && e.key === "?") {
+        e.preventDefault();
+        toggleHelp();
+        return;
+      }
+      if (e.key === "[") {
+        e.preventDefault();
+        toggleSidebar();
+        return;
+      }
+      if (e.shiftKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "g") {
+        e.preventDefault();
+        armedUntil = Date.now() + GO_SEQUENCE_MS;
+      } else if (key === "c") {
+        e.preventDefault();
+        const input = document.getElementById(NEW_TICKET_INPUT);
+        if (input) {
+          input.focus();
+          input.scrollIntoView({ block: "nearest" });
+        } else router.push("/?new=1");
+      }
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [router, setPalette, toggleHelp, toggleSidebar]);
+}
+
+function SearchButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Search or go to…"
+      aria-keyshortcuts="Meta+K Control+K"
+      className="flex h-8 w-full items-center gap-2 rounded-[5px] border border-border bg-surface px-2 text-left hover:bg-surface-hover"
+    >
+      <SearchIcon className="size-4 shrink-0 text-fg-muted" />
+      <span className="min-w-0 flex-1 truncate text-base leading-5 text-fg-placeholder">Search or go to…</span>
+      <span className="hidden md:contents">
+        <Kbd>⌘K</Kbd>
+      </span>
+    </button>
+  );
 }
 
 export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNode; initialCollapsed: boolean }) {
@@ -75,25 +164,29 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
   const sp = useSearchParams();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const [palette, setPalette] = useState(false);
+  const [help, setHelp] = useState(false);
   const close = () => setOpen(false);
+  const toggleHelp = useCallback(() => setHelp((h) => !h), []);
 
-  const toggleCollapsed = () =>
-    setCollapsed((c) => {
-      document.cookie = `${SIDEBAR_COOKIE}=${c ? "expanded" : "collapsed"}; path=/; max-age=31536000; samesite=lax`;
-      return !c;
-    });
-
-  // "[" toggles the sidebar (desktop: collapse/expand, phone: the drawer), unless typing in a field.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
-      e.preventDefault();
-      if (window.matchMedia("(min-width: 48rem)").matches) toggleCollapsed();
-      else setOpen((o) => !o);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const toggleCollapsed = useCallback(
+    () =>
+      setCollapsed((c) => {
+        document.cookie = `${SIDEBAR_COOKIE}=${c ? "expanded" : "collapsed"}; path=/; max-age=31536000; samesite=lax`;
+        return !c;
+      }),
+    [],
+  );
+  // "[" toggles the sidebar: desktop collapses/expands it, phone opens/closes the drawer.
+  const toggleSidebar = useCallback(() => {
+    if (window.matchMedia("(min-width: 48rem)").matches) toggleCollapsed();
+    else setOpen((o) => !o);
+  }, [toggleCollapsed]);
+  useNavShortcuts(pathname, setPalette, toggleHelp, toggleSidebar);
+  const openPalette = () => {
+    setOpen(false);
+    setPalette(true);
+  };
 
   const nav = (
     <div className="flex h-full flex-col">
@@ -110,6 +203,9 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
           «
         </button>
       </div>
+      <div className="px-2 pb-2">
+        <SearchButton onOpen={openPalette} />
+      </div>
       <nav className="flex-1 overflow-y-auto px-2 pb-4">
         <p className="label px-2.5 pt-2">Modules</p>
         <ul className="space-y-0.5">
@@ -120,7 +216,20 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
           {SYSTEM_NAV.map((m) => <ModuleItem key={m.key} m={m} pathname={pathname} sp={sp} onNavigate={close} />)}
         </ul>
       </nav>
-      <div className="border-t border-border px-2 py-2">{signOut}</div>
+      <div className="border-t border-border px-2 py-2">
+        <button
+          type="button"
+          onClick={() => {
+            close();
+            setHelp(true);
+          }}
+          className="hidden w-full items-center rounded-md px-2.5 py-1.5 text-left text-base text-fg-muted hover:bg-surface-hover hover:text-fg md:flex"
+        >
+          <span className="flex-1">Keyboard shortcuts</span>
+          <Kbd>?</Kbd>
+        </button>
+        {signOut}
+      </div>
     </div>
   );
 
@@ -136,8 +245,18 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
         >
           Menu
         </button>
-        <Link href="/" className="font-semibold tracking-tight">life-os</Link>
+        <Link href="/" className="flex-1 font-semibold tracking-tight">life-os</Link>
+        <button
+          type="button"
+          onClick={openPalette}
+          aria-label="Search or go to…"
+          className="flex size-8 items-center justify-center rounded-md border border-border text-fg-muted hover:bg-surface-hover"
+        >
+          <SearchIcon className="size-4" />
+        </button>
       </div>
+      {palette && <CommandPalette pathname={pathname} onClose={() => setPalette(false)} />}
+      {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
       {open && (
         <div className="fixed inset-0 z-overlay md:hidden">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-scrim" onClick={close} />
@@ -146,7 +265,7 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
       )}
       {/* desktop: fixed sidebar, collapsible with "[" */}
       {collapsed ? (
-        <div className="sticky top-0 hidden h-screen shrink-0 border-r border-border bg-surface-secondary px-1.5 py-3 md:block">
+        <div className="sticky top-0 hidden h-screen shrink-0 flex-col items-center gap-1 border-r border-border bg-surface-secondary px-1.5 py-3 md:flex">
           <button
             type="button"
             onClick={toggleCollapsed}
@@ -155,6 +274,15 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
             title="Expand sidebar ( [ )"
           >
             »
+          </button>
+          <button
+            type="button"
+            onClick={openPalette}
+            className="flex size-7 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Search or go to…"
+            title="Search or go to… (⌘K)"
+          >
+            <SearchIcon className="size-4" />
           </button>
         </div>
       ) : (

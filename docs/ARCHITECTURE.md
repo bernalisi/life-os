@@ -40,6 +40,9 @@ with its pages nested under it; core pages sit under "System". A new module adds
   `tasks:read`, `tasks:write`, `notes:read`, `notes:write`, `finance:read`.
 - The MCP server only *exposes* the tools a token's scopes allow.
 - **Only the owner closes tickets.** An agent setting `done` lands the ticket in `review`; you approve or send it back.
+- **Only the owner deletes tickets** (`deleteTicket`): comments, deliverables and runs cascade, links to the ticket
+  are removed, sub-tickets are detached; the activity log keeps a `deleted` entry. `delete_ticket` is not even
+  registered on MCP for agent tokens.
 
 ## Push dispatch (deterministic)
 

@@ -213,6 +213,18 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
       }),
     );
 
+    // Owner only: agents never see this tool (they prepare, the owner decides).
+    if (p.isOwner) {
+      server.registerTool(
+        "delete_ticket",
+        {
+          description: "Permanently delete a ticket with its comments, deliverables and runs. Owner only; cannot be undone.",
+          inputSchema: { ticket: ticketRef },
+        },
+        safe(async (a) => tasks.deleteTicket(db, p, a.ticket)),
+      );
+    }
+
     server.registerTool(
       "assign_ticket",
       {

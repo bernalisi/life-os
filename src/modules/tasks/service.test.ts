@@ -5,6 +5,7 @@ vi.mock("@/dispatch/schedule", () => ({ dispatchSoon: vi.fn() }));
 
 import { dispatchSoon } from "@/dispatch/schedule";
 import { testDb } from "@/test/db";
+import { agentRuns, comments, links } from "@/db/schema";
 import * as tasks from "./service";
 
 let t: Awaited<ReturnType<typeof testDb>>;
@@ -40,6 +41,23 @@ describe("tickets", () => {
     const { key } = await tasks.createTicket(t.db, t.owner, { title: "A" });
     expect((await tasks.updateTicket(t.db, grok, key, { status: "done" })).status).toBe("review");
     expect((await tasks.updateTicket(t.db, t.owner, key, { status: "done" })).status).toBe("done");
+  });
+
+  it("only the owner can delete a ticket; its comments and links go with it", async () => {
+    const grok = await t.agent("grok");
+    const { ticket, key } = await tasks.createTicket(t.db, t.owner, { title: "A", assignee: "grok" });
+    const child = await tasks.createTicket(t.db, t.owner, { title: "B", parentId: ticket.id });
+    await tasks.addComment(t.db, t.owner, key, "hello");
+    await t.db.insert(links).values({ fromType: "note", fromId: "note_x", toType: "ticket", toId: ticket.id });
+
+    await expect(tasks.deleteTicket(t.db, grok, key)).rejects.toThrow(/only the owner/);
+    expect(await tasks.deleteTicket(t.db, t.owner, key)).toEqual({ key, deleted: true });
+
+    await expect(tasks.resolveTicket(t.db, key)).rejects.toThrow();
+    expect(await t.db.select().from(comments)).toHaveLength(0);
+    expect(await t.db.select().from(agentRuns)).toHaveLength(0);
+    expect(await t.db.select().from(links)).toHaveLength(0);
+    expect((await tasks.resolveTicket(t.db, child.key)).parentId).toBeNull();
   });
 
   it("enforces scopes", async () => {

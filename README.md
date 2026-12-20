@@ -18,19 +18,26 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   List view grouped by project (default) and board view; filter by project, assignee, text.
   On the board, drag a card to another column to change its status (optimistic, snaps back on error).
   Clicking a ticket opens it in a side panel (`/?t=T-12`, Esc closes, arrow keys move to the previous/next ticket; on the board ←/→ switch columns); `/tickets/T-12` is the full page.
+  The owner can delete a ticket permanently (UI `D`, MCP `delete_ticket` and `DELETE /api/v1/tickets/:ref`
+  with an owner token); agents cannot.
 - **Agents & push dispatch**: assigning a ticket to an agent queues a run and pushes it immediately, with retries
   and a cron sweeper. Adapters: Claude Managed Agents, signed webhook (Grok bot / any endpoint), MCP inbox (pull).
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
-- **MCP server** (`/api/mcp`, 16 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
+- **MCP server** (`/api/mcp`, 17 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
 - **Notes**: markdown notes, tags, pinning, links to tickets.
 - **Navigation**: left sidebar, one entry per module (Tasks, Notes; Finance "Soon"), the active module's pages
   nested under it; core pages (Agents & tokens) under "System". Config in `src/app/(app)/nav.ts`; drawer on phones.
-  Press `[` (or the «/» button) to collapse/expand it; the choice is remembered in a cookie.
+  Keyboard (as in restaurant-os): **⌘K / Ctrl+K** opens the "Search or go to…" palette (also the search
+  field in the sidebar / phone top bar); **G T / G N / G A** go to Tasks, Notes, Agents; **G 1–9** go to a
+  page of the current module (Tasks: G 1 List, G 2 Board). Hints are shown next to each nav entry.
+  Ticket shortcuts (Linear / Todoist style) act on the open, hovered or J/K-selected ticket: **C** new ticket,
+  **P** priority (then 1–4), **S** status, **A** assign, **T** due date, **D** delete (confirmed), **↵/O** open.
+  **[** collapses/expands the sidebar (remembered in a cookie). **?** lists every shortcut (`src/app/(app)/shortcuts.ts`).
 - **Ops**: owner password login, agents & tokens page, bulk ticket import, Vercel cron / Cloud Run Dockerfile.
 - **Design**: same design system as restaurant-os (Wonder + Notion): semantic tokens in `src/app/globals.css`,
   Inter, light theme. Rules in AGENTS.md §6.
 - **Workflow**: single `main` branch (production); CI runs typecheck, lint, tests and build on every push.
-- **Quality**: lint (incl. module boundaries), typecheck, 13 Vitest tests on an in-memory Postgres.
+- **Quality**: lint (incl. module boundaries), typecheck, Vitest tests on an in-memory Postgres.
 
 **Not verified yet**
 - Claude Managed Agents push has not run against the live Anthropic API (needs deployment + API key).
@@ -72,7 +79,7 @@ Create one token per agent in **Agents → API tokens** (or `pnpm token <handle>
 
 MCP tools: `whoami`, `get_my_work`, `list_tickets`, `get_ticket`, `list_projects`, `list_actors`, `create_ticket`,
 `update_ticket`, `assign_ticket`, `comment_ticket`, `add_deliverable`, `report_run`, `search_notes`, `get_note`,
-`create_note`, `update_note`. Tools are exposed according to the token's scopes.
+`create_note`, `update_note`, and `delete_ticket` for owner tokens only. Tools are exposed according to the token's scopes.
 
 ## Deploy
 

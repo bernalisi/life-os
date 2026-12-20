@@ -9,6 +9,9 @@ import { createTicketAction } from "./actions";
 import { TicketBoard } from "./ticket-board";
 import { loadTicket, TicketDetail } from "./tickets/ticket-detail";
 import { CloseOnEscape } from "./tickets/close-on-escape";
+import { TicketShortcuts, type ShortcutTicket } from "./tickets/ticket-shortcuts";
+import { NEW_TICKET_INPUT } from "./nav";
+import { isoDay } from "./shortcuts";
 import { TicketKeyNav } from "./tickets/ticket-key-nav";
 
 const COLUMNS: TicketStatus[] = ["inbox", "todo", "in_progress", "waiting", "review"];
@@ -36,6 +39,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
   const q = str(sp.q);
   const closed = sp.closed === "1";
   const open = str(sp.t)?.toUpperCase(); // ticket shown in the side panel, e.g. "T-12"
+  const focusNew = sp.new === "1"; // `C` from another page
 
   const db = await getDb();
   const p = await requireOwner();
@@ -64,6 +68,17 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
   const closeHref = qs({});
   const rowClass = (n: number) => (open === `T-${n}` ? "bg-surface-selected" : "");
 
+  // what the keyboard shortcuts (P, S, A, T, D) need to know about each ticket on screen
+  const shortcutTickets: Record<string, ShortcutTicket> = {};
+  const toShortcut = (t: Row["ticket"], a: { handle: string } | null | undefined): ShortcutTicket => ({
+    title: t.title,
+    priority: t.priority,
+    status: t.status,
+    assignee: a?.handle ?? null,
+    due: t.dueAt ? isoDay(new Date(t.dueAt)) : null,
+  });
+  for (const r of rows) shortcutTickets[`T-${r.ticket.number}`] = toShortcut(r.ticket, r.assignee);
+  if (panel) shortcutTickets[panel.d.key] ??= toShortcut(panel.d.ticket, panel.d.assignee);
   // arrow-key navigation order in the side panel: the list's rows, or the board's columns
   const refOf = (r: Row) => `T-${r.ticket.number}`;
   const navColumns =
@@ -77,7 +92,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
       <form action={createTicketAction} className="card flex flex-wrap items-end gap-2">
         <div className="min-w-64 flex-1">
           <label className="label">New ticket</label>
-          <input name="title" className="input" placeholder="What needs to happen?" required />
+          <input id={NEW_TICKET_INPUT} name="title" className="input" placeholder="What needs to happen? (C)" required autoFocus={focusNew} />
         </div>
         <div>
           <label className="label">Project</label>
@@ -157,7 +172,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                   scroll={false}
                   draggable={false}
                   data-ticket-ref={`T-${ticket.number}`}
-                  className={`block rounded-md border p-2.5 text-sm shadow-xs hover:border-border-strong ${
+                  className={`block rounded-md border p-2.5 text-sm shadow-xs outline-none hover:border-border-strong data-selected:ring-2 data-selected:ring-border-strong ${
                     open === `T-${ticket.number}` ? "border-border-strong bg-surface-selected" : "border-border bg-surface"
                   }`}
                 >
@@ -190,7 +205,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                     href={qs({ t: `T-${ticket.number}` })}
                     scroll={false}
                     data-ticket-ref={`T-${ticket.number}`}
-                    className={`flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-surface-hover ${rowClass(ticket.number)}`}
+                    className={`flex items-center gap-3 px-4 py-2.5 text-sm outline-none hover:bg-surface-hover data-selected:bg-surface-hover data-selected:ring-2 data-selected:ring-inset data-selected:ring-border-strong ${rowClass(ticket.number)}`}
                   >
                     <span className="w-12 font-mono text-xs text-fg-muted">T-{ticket.number}</span>
                     <PriorityTag priority={ticket.priority} />
@@ -205,6 +220,13 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
           ))}
         </div>
       )}
+
+      <TicketShortcuts
+        tickets={shortcutTickets}
+        people={people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent" }))}
+        openRef={panel?.d.key ?? null}
+        afterDeleteHref={closeHref}
+      />
 
       {open && (
         <>

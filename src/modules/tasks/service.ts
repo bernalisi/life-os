@@ -6,6 +6,7 @@ import {
   agentRuns,
   comments,
   deliverables,
+  links,
   projects,
   tickets,
   TERMINAL_RUN_STATUSES,
@@ -221,6 +222,30 @@ export async function updateTicket(db: Db, p: Principal, ref: string, patch: Par
       .where(and(eq(agentRuns.ticketId, current.id), notInArray(agentRuns.status, TERMINAL_RUN_STATUSES)));
   }
   return ticket;
+}
+
+/**
+ * Permanently delete a ticket. Owner only (like closing): agents prepare, the owner decides.
+ * Comments, deliverables and agent runs go with it (FK cascade); links to it are removed and
+ * sub-tickets are detached. The activity log keeps a "deleted" entry with the title.
+ */
+export async function deleteTicket(db: Db, p: Principal, ref: string) {
+  requireScope(p, "tasks:write");
+  if (!p.isOwner) throw forbidden("only the owner can delete tickets");
+  const ticket = await resolveTicket(db, ref);
+  await db
+    .delete(links)
+    .where(or(and(eq(links.fromType, "ticket"), eq(links.fromId, ticket.id)), and(eq(links.toType, "ticket"), eq(links.toId, ticket.id))));
+  await db.update(tickets).set({ parentId: null, updatedAt: new Date() }).where(eq(tickets.parentId, ticket.id));
+  await db.delete(tickets).where(eq(tickets.id, ticket.id));
+  await logActivity(db, {
+    actorId: p.actor.id,
+    entityType: "ticket",
+    entityId: ticket.id,
+    action: "deleted",
+    data: { key: ticketKey(ticket), title: ticket.title },
+  });
+  return { key: ticketKey(ticket), deleted: true };
 }
 
 /**
