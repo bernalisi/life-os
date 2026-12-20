@@ -61,6 +61,19 @@ describe("tickets", () => {
     expect(await tasks.listTickets(t.db, t.owner, { project: "MOKAFLOR" })).toHaveLength(2);
   });
 
+  it("filters by several projects and assignees at once", async () => {
+    await t.agent("grok");
+    await tasks.createTicket(t.db, t.owner, { title: "A", project: "Alpha", assignee: "grok" });
+    await tasks.createTicket(t.db, t.owner, { title: "B", project: "Beta", assignee: "me" });
+    await tasks.createTicket(t.db, t.owner, { title: "C", project: "Gamma" });
+    const titles = async (f: tasks.TicketFilter) => (await tasks.listTickets(t.db, t.owner, f)).map((r) => r.ticket.title).sort();
+    expect(await titles({ project: ["Alpha", "beta"] })).toEqual(["A", "B"]);
+    expect(await titles({ project: ["Alpha", "Nope"] })).toEqual(["A"]);
+    expect(await titles({ project: ["Nope"] })).toEqual([]);
+    expect(await titles({ assignee: ["grok", "me"] })).toEqual(["A", "B"]);
+    expect(await titles({ project: ["Alpha", "Beta"], assignee: ["me"] })).toEqual(["B"]);
+  });
+
   it("only the owner can close a ticket: an agent's 'done' becomes 'review'", async () => {
     const grok = await t.agent("grok");
     const { key } = await tasks.createTicket(t.db, t.owner, { title: "A" });

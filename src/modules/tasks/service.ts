@@ -59,9 +59,10 @@ export async function ticketsByIds(db: Db, ids: string[]): Promise<Ticket[]> {
 
 export interface TicketFilter {
   status?: TicketStatus[];
-  assignee?: string; // id or handle
-  /** project id or name */
-  project?: string;
+  /** actor id or handle; several match any of them */
+  assignee?: string | string[];
+  /** project id or name; several match any of them */
+  project?: string | string[];
   q?: string;
   includeClosed?: boolean;
   limit?: number;
@@ -72,11 +73,16 @@ export async function listTickets(db: Db, p: Principal, f: TicketFilter = {}) {
   const where: SQL[] = [];
   if (f.status?.length) where.push(inArray(tickets.status, f.status));
   else if (!f.includeClosed) where.push(notInArray(tickets.status, ["done", "cancelled"]));
-  if (f.assignee) where.push(eq(tickets.assigneeId, (await resolveActor(db, f.assignee)).id));
-  if (f.project) {
-    const prj = await findProject(db, f.project);
-    if (!prj) return [];
-    where.push(eq(tickets.projectId, prj.id));
+  const assigneeRefs = [f.assignee ?? []].flat().filter(Boolean);
+  if (assigneeRefs.length) {
+    const ids = await Promise.all(assigneeRefs.map(async (r) => (await resolveActor(db, r)).id));
+    where.push(inArray(tickets.assigneeId, ids));
+  }
+  const projectRefs = [f.project ?? []].flat().filter(Boolean);
+  if (projectRefs.length) {
+    const ids = (await Promise.all(projectRefs.map((r) => findProject(db, r)))).flatMap((prj) => (prj ? [prj.id] : []));
+    if (!ids.length) return [];
+    where.push(inArray(tickets.projectId, ids));
   }
   if (f.q) {
     const q = `%${f.q}%`;
