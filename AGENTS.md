@@ -30,6 +30,30 @@ The same rules apply whether an action comes from the web UI, MCP or the REST AP
 Read these before changing behaviour, and prefer them over guessing:
 `README.md` (what exists today), `docs/ARCHITECTURE.md` (design and the reasons for it).
 
+## 0. Product vision (read first)
+
+Every change must fit these principles. If a task conflicts with them, stop and ask Bernardo.
+
+1. **A personal OS for one person first.** life-os is built for Bernardo, a busy entrepreneur, to run
+   all of his life and work: contracts, people, presentations, products, monitoring, money. Prefer
+   simple, direct solutions over multi-user/enterprise machinery (no teams, roles or tenants) until
+   Bernardo asks for them.
+2. **Humans and agents are interchangeable users.** Bernardo and his AI agents (Claude, Gemini,
+   Codex, Grok bot, …) use the same system through the same operations. **MCP is a first-class
+   interface, not an add-on**: anything the owner can do in the UI, an agent can do through MCP
+   (and REST) within its token's scopes, and vice versa. The service layer is the product; UI, MCP and
+   REST are thin doors into it.
+3. **Modular and compartmentalised.** life-os grows by modules (tasks, notes, calendar, finance, …).
+   Each module is a self-contained unit with its own code, tables, scopes and surfaces, isolated from
+   the others. **Removability test:** deleting a module must not break the core or any other module;
+   it should mean removing its folder, its MCP tools, its pages/routes, its section of the schema
+   (plus a migration that drops its tables) and its nav entry, nothing else. Modules relate only
+   through core (`links`, actors, activity), never by importing each other.
+4. **Push, not poll.** Work assigned to an agent is pushed to it deterministically, with retries.
+5. **The owner stays in control.** Agents prepare; Bernardo decides. Agents never send, sign, pay or
+   publish on his behalf by default, and only he closes tickets.
+6. **Private by default.** His data never leaves his database: not in git, logs, briefs or PRs.
+
 ## 1. Keep the docs true (every change)
 
 Other agents start from the docs, so stale docs cause wrong work. In the **same commit/PR** as the change:
@@ -54,8 +78,9 @@ life-os has a single user (Bernardo), so the workflow is deliberately simple.
   There is no `development` branch. Do not create long-lived branches.
 - Commit small, focused changes **directly to `main`** when Bernardo asks for them in the session.
   One change per commit, clear message; no drive-by refactors, lockfile churn or dependency bumps.
-- For a large or risky change, or work done unattended, use a **short-lived branch** (`claude/<topic>`,
-  `codex/<topic>`) and open a PR into `main`. Bernardo merges it; delete the branch after merge.
+- **Parallel or background agents always use a short-lived branch** (`claude/<topic>`,
+  `codex/<topic>`) and open a PR into `main`; so does any large or risky change. Only the live session
+  Bernardo is talking to may push to `main`. Bernardo merges PRs; delete the branch after merge.
 - **Before pushing to `main`**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (and `pnpm build` for
   config or dependency changes) pass locally. CI re-runs them on every push.
 - **Ask Bernardo first** before changing: auth/session, tokens & scopes, the MCP route, dispatch
