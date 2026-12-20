@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Kbd, KbdPair } from "@/components/ui/kbd";
 import { CommandPalette, SearchIcon } from "./command-palette";
-import { GO_SEQUENCE_MS, MODULE_NAV, SYSTEM_NAV, isTypingTarget, moduleActive, resolveGoKey, type NavModule, type NavPage } from "./nav";
+import { ShortcutsHelp } from "./shortcuts-help";
+import { GO_SEQUENCE_MS, MODULE_NAV, NEW_TICKET_INPUT, SYSTEM_NAV, isTypingTarget, moduleActive, resolveGoKey, type NavModule, type NavPage } from "./nav";
 
 function pageActive(page: NavPage, pathname: string, sp: URLSearchParams) {
   const [path] = page.href.split("?");
@@ -75,8 +76,12 @@ function Shortcut({ keys }: { keys: string[] }) {
   );
 }
 
-/** Global shortcuts: ⌘K / Ctrl+K toggles the palette, `G` then a letter/number navigates. */
-function useNavShortcuts(pathname: string, setPalette: (fn: (open: boolean) => boolean) => void) {
+/**
+ * Global shortcuts: ⌘K / Ctrl+K toggles the palette, `G` then a letter/number navigates,
+ * `C` creates a ticket, `?` lists the shortcuts. Listens in the capture phase so it runs before
+ * page-level handlers (ticket shortcuts), and marks the keys it consumes with preventDefault.
+ */
+function useNavShortcuts(pathname: string, setPalette: (fn: (open: boolean) => boolean) => void, toggleHelp: () => void) {
   const router = useRouter();
   const pathRef = useRef(pathname);
   useEffect(() => {
@@ -93,24 +98,37 @@ function useNavShortcuts(pathname: string, setPalette: (fn: (open: boolean) => b
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (document.querySelector('[aria-modal="true"]')) return; // a menu or dialog is open
       if (Date.now() < armedUntil) {
         if (e.key === "Shift") return; // a bare modifier must not disarm the sequence
         armedUntil = 0;
+        e.preventDefault(); // the key after G is never a shortcut of its own
         const href = resolveGoKey(e.key, pathRef.current);
-        if (href) {
-          e.preventDefault();
-          router.push(href);
-        }
+        if (href) router.push(href);
         return;
       }
-      if (!e.shiftKey && e.key.toLowerCase() === "g") {
+      if (e.shiftKey && e.key === "?") {
+        e.preventDefault();
+        toggleHelp();
+        return;
+      }
+      if (e.shiftKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "g") {
         e.preventDefault();
         armedUntil = Date.now() + GO_SEQUENCE_MS;
+      } else if (key === "c") {
+        e.preventDefault();
+        const input = document.getElementById(NEW_TICKET_INPUT);
+        if (input) {
+          input.focus();
+          input.scrollIntoView({ block: "nearest" });
+        } else router.push("/?new=1");
       }
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [router, setPalette]);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [router, setPalette, toggleHelp]);
 }
 
 function SearchButton({ onOpen }: { onOpen: () => void }) {
@@ -136,8 +154,10 @@ export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
   const sp = useSearchParams();
   const [open, setOpen] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [help, setHelp] = useState(false);
   const close = () => setOpen(false);
-  useNavShortcuts(pathname, setPalette);
+  const toggleHelp = useCallback(() => setHelp((h) => !h), []);
+  useNavShortcuts(pathname, setPalette, toggleHelp);
   const openPalette = () => {
     setOpen(false);
     setPalette(true);
@@ -162,7 +182,20 @@ export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
           {SYSTEM_NAV.map((m) => <ModuleItem key={m.key} m={m} pathname={pathname} sp={sp} onNavigate={close} />)}
         </ul>
       </nav>
-      <div className="border-t border-border px-2 py-2">{signOut}</div>
+      <div className="border-t border-border px-2 py-2">
+        <button
+          type="button"
+          onClick={() => {
+            close();
+            setHelp(true);
+          }}
+          className="hidden w-full items-center rounded-md px-2.5 py-1.5 text-left text-base text-fg-muted hover:bg-surface-hover hover:text-fg md:flex"
+        >
+          <span className="flex-1">Keyboard shortcuts</span>
+          <Kbd>?</Kbd>
+        </button>
+        {signOut}
+      </div>
     </div>
   );
 
@@ -189,6 +222,7 @@ export function Sidebar({ signOut }: { signOut: React.ReactNode }) {
         </button>
       </div>
       {palette && <CommandPalette pathname={pathname} onClose={() => setPalette(false)} />}
+      {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
       {open && (
         <div className="fixed inset-0 z-overlay md:hidden">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-scrim" onClick={close} />

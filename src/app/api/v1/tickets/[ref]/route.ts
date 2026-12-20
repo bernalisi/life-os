@@ -1,5 +1,5 @@
 import { withPrincipal, readJson } from "@/lib/api";
-import { getTicketDetail, updateTicket } from "@/modules/tasks/service";
+import { deleteTicket, getTicketDetail, updateTicket } from "@/modules/tasks/service";
 import type { Priority, TicketStatus } from "@/db/schema";
 
 export const GET = withPrincipal<{ ref: string }>(async (_req, { db, p, params }) => getTicketDetail(db, p, params.ref));
@@ -20,3 +20,6 @@ export const PATCH = withPrincipal<{ ref: string }>(async (req, { db, p, params 
     dueAt: b.due_date === undefined ? undefined : b.due_date ? new Date(b.due_date) : null,
   });
 });
+
+/** Owner tokens only; permanently deletes the ticket. */
+export const DELETE = withPrincipal<{ ref: string }>(async (_req, { db, p, params }) => deleteTicket(db, p, params.ref));

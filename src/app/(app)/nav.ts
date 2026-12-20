@@ -51,6 +51,9 @@ export const SYSTEM_NAV: NavModule[] = [
   { key: "agents", label: "Agents & tokens", href: "/agents", paths: ["/agents"], letter: "A" },
 ];
 
+/** Id of the "New ticket" title field on the Tasks page; `C` focuses it (elsewhere it opens `/?new=1`). */
+export const NEW_TICKET_INPUT = "new-ticket-title";
+
 /** Milliseconds `G` stays armed waiting for the second key. */
 export const GO_SEQUENCE_MS = 1200;
 
@@ -110,12 +113,6 @@ export function paletteItems(pathname: string): PaletteItem[] {
     }
   }
   return items;
-}
-
-/** Case-insensitive substring filter on the label (every word must match). */
-export function filterPalette(items: PaletteItem[], query: string): PaletteItem[] {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return items.filter((i) => words.every((w) => i.label.toLowerCase().includes(w)));
 }
 
 /** True when a key event comes from a field the user is typing in. */

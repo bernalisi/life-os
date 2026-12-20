@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { filterPalette, paletteItems, resolveGoKey, currentNavModule } from "./nav";
+import { filterByLabel as filterPalette } from "@/components/ui/picker-filter";
+import { paletteItems, resolveGoKey, currentNavModule } from "./nav";
 
 describe("keyboard navigation", () => {
   it("G + module letter goes to the module from anywhere", () => {

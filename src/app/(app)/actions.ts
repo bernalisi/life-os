@@ -77,6 +77,49 @@ export async function moveTicketAction(ref: string, status: TicketStatus): Promi
   return {};
 }
 
+/** Keyboard shortcuts on a ticket (P, S, A, T). Returns expected errors instead of throwing. */
+export type TicketChange =
+  | { kind: "priority"; priority: Priority }
+  | { kind: "status"; status: TicketStatus }
+  | { kind: "assignee"; handle: string | null }
+  | { kind: "due"; day: string | null };
+
+export async function quickUpdateTicketAction(ref: string, change: TicketChange): Promise<{ error?: string }> {
+  const { db, p } = await ctx();
+  try {
+    if (change.kind === "priority") {
+      if (!oneOf<Priority>(change.priority, PRIORITIES)) return { error: "Unknown priority" };
+      await tasks.updateTicket(db, p, ref, { priority: change.priority });
+    } else if (change.kind === "status") {
+      if (!oneOf<TicketStatus>(change.status, TICKET_STATUSES)) return { error: "Unknown status" };
+      await tasks.updateTicket(db, p, ref, { status: change.status });
+    } else if (change.kind === "assignee") {
+      await tasks.assignTicket(db, p, ref, change.handle);
+    } else if (change.kind === "due") {
+      if (change.day !== null && !/^\d{4}-\d{2}-\d{2}$/.test(change.day)) return { error: "Invalid date" };
+      await tasks.updateTicket(db, p, ref, { dueAt: dateOrNull(change.day ?? "") });
+    }
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath(`/tickets/${ref}`);
+  revalidatePath("/");
+  return {};
+}
+
+export async function deleteTicketAction(ref: string): Promise<{ error?: string }> {
+  const { db, p } = await ctx();
+  try {
+    await tasks.deleteTicket(db, p, ref);
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath("/");
+  return {};
+}
+
 export async function assignAction(ref: string, f: FormData) {
   const { db, p } = await ctx();
   await tasks.assignTicket(db, p, ref, str(f, "assignee") || null, str(f, "instructions"));
