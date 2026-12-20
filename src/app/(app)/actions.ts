@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { actors, ADAPTERS, PRIORITIES, SCOPES, TICKET_STATUSES, type AdapterType, type Priority, type Scope, type TicketStatus } from "@/db/schema";
 import { requireOwner } from "@/modules/core/session";
@@ -25,18 +25,50 @@ async function ctx() {
 
 // ---------------------------------------------------------------- tickets
 
-export async function createTicketAction(f: FormData) {
+/** What the New ticket dialog (C) offers: active people and agents, open projects. */
+export async function newTicketOptionsAction() {
+  const { db } = await ctx();
+  const [people, projects] = await Promise.all([
+    db.select().from(actors).where(eq(actors.active, true)).orderBy(asc(actors.kind), asc(actors.handle)),
+    tasks.listProjects(db),
+  ]);
+  return {
+    people: people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent" })),
+    projects: projects.map((x) => x.name),
+  };
+}
+
+export type NewTicket = {
+  title: string;
+  description: string;
+  priority: Priority;
+  /** Handle, or null for unassigned. */
+  assignee: string | null;
+  /** Project name; an unknown name creates the project. */
+  project: string | null;
+  /** yyyy-mm-dd */
+  due: string | null;
+};
+
+/** The New ticket dialog (C). Returns expected errors instead of throwing so the dialog keeps its input. */
+export async function createTicketAction(input: NewTicket): Promise<{ key?: string; error?: string }> {
   const { db, p } = await ctx();
-  const r = await tasks.createTicket(db, p, {
-    title: str(f, "title"),
-    description: str(f, "description"),
-    priority: oneOf<Priority>(str(f, "priority"), PRIORITIES),
-    dueAt: dateOrNull(str(f, "due")),
-    project: str(f, "project") || null,
-    assignee: str(f, "assignee") || null,
-  });
-  revalidatePath("/");
-  if (f.get("open")) redirect(`/?t=${r.key}`);
+  if (input.due !== null && !/^\d{4}-\d{2}-\d{2}$/.test(input.due)) return { error: "Invalid date" };
+  try {
+    const r = await tasks.createTicket(db, p, {
+      title: String(input.title ?? ""),
+      description: String(input.description ?? "").trim(),
+      priority: oneOf<Priority>(input.priority, PRIORITIES),
+      dueAt: dateOrNull(input.due ?? ""),
+      project: input.project?.trim() || null,
+      assignee: input.assignee || null,
+    });
+    revalidatePath("/");
+    return { key: r.key };
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.message };
+    throw e;
+  }
 }
 
 export async function updateTicketAction(ref: string, f: FormData) {

@@ -40,6 +40,7 @@ export function Picker({
   onClose,
   numbered = false,
   initial = 0,
+  fromQuery,
 }: {
   /** Accessible name and input placeholder, e.g. "Set priority…". */
   label: string;
@@ -51,11 +52,17 @@ export function Picker({
   numbered?: boolean;
   /** Item highlighted when the menu opens (e.g. the current value). */
   initial?: number;
+  /** Extra item made from the typed text (e.g. "Create project …", a typed date), listed last. */
+  fromQuery?: (query: string) => PickerItem | null;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(initial);
-  const shown = useMemo(() => filterByLabel(items, query), [items, query]);
+  const shown = useMemo(() => {
+    const list = filterByLabel(items, query);
+    const extra = query.trim() ? fromQuery?.(query) : null;
+    return extra ? [...list, extra] : list;
+  }, [items, query, fromQuery]);
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;

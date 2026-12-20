@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Kbd, KbdPair } from "@/components/ui/kbd";
 import { CommandPalette, SearchIcon } from "./command-palette";
 import { ShortcutsHelp } from "./shortcuts-help";
-import { GO_SEQUENCE_MS, MODULE_NAV, NEW_TICKET_INPUT, SIDEBAR_COOKIE, SYSTEM_NAV, isTypingTarget, moduleActive, resolveGoKey, type NavModule, type NavPage } from "./nav";
+import { NewTicketDialog } from "./tickets/new-ticket-dialog";
+import { GO_SEQUENCE_MS, MODULE_NAV, SIDEBAR_COOKIE, SYSTEM_NAV, isTypingTarget, moduleActive, resolveGoKey, type NavModule, type NavPage } from "./nav";
 
 function pageActive(page: NavPage, pathname: string, sp: URLSearchParams) {
   const [path] = page.href.split("?");
@@ -78,7 +79,7 @@ function Shortcut({ keys }: { keys: string[] }) {
 
 /**
  * Global shortcuts: ⌘K / Ctrl+K toggles the palette, `G` then a letter/number navigates,
- * `C` creates a ticket, `?` lists the shortcuts, `[` collapses the sidebar. Listens in the capture phase so it runs before
+ * `C` opens the New ticket dialog, `?` lists the shortcuts, `[` collapses the sidebar. Listens in the capture phase so it runs before
  * page-level handlers (ticket shortcuts), and marks the keys it consumes with preventDefault.
  */
 function useNavShortcuts(
@@ -86,6 +87,7 @@ function useNavShortcuts(
   setPalette: (fn: (open: boolean) => boolean) => void,
   toggleHelp: () => void,
   toggleSidebar: () => void,
+  newTicket: () => void,
 ) {
   const router = useRouter();
   const pathRef = useRef(pathname);
@@ -129,16 +131,20 @@ function useNavShortcuts(
         armedUntil = Date.now() + GO_SEQUENCE_MS;
       } else if (key === "c") {
         e.preventDefault();
-        const input = document.getElementById(NEW_TICKET_INPUT);
-        if (input) {
-          input.focus();
-          input.scrollIntoView({ block: "nearest" });
-        } else router.push("/?new=1");
+        newTicket();
       }
     }
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [router, setPalette, toggleHelp, toggleSidebar]);
+  }, [router, setPalette, toggleHelp, toggleSidebar, newTicket]);
+}
+
+function PlusIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className={className} aria-hidden>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
 }
 
 function SearchButton({ onOpen }: { onOpen: () => void }) {
@@ -166,6 +172,13 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const newTicket = useCallback(() => {
+    setOpen(false);
+    setCreating(true);
+  }, []);
+  // the dialog prefills the project the Tasks list is filtered on
+  const defaultProject = pathname === "/" ? sp.get("project") || null : null;
   const close = () => setOpen(false);
   const toggleHelp = useCallback(() => setHelp((h) => !h), []);
 
@@ -182,7 +195,7 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
     if (window.matchMedia("(min-width: 48rem)").matches) toggleCollapsed();
     else setOpen((o) => !o);
   }, [toggleCollapsed]);
-  useNavShortcuts(pathname, setPalette, toggleHelp, toggleSidebar);
+  useNavShortcuts(pathname, setPalette, toggleHelp, toggleSidebar, newTicket);
   const openPalette = () => {
     setOpen(false);
     setPalette(true);
@@ -203,8 +216,18 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
           «
         </button>
       </div>
-      <div className="px-2 pb-2">
+      <div className="flex gap-1 px-2 pb-2">
         <SearchButton onOpen={openPalette} />
+        <button
+          type="button"
+          onClick={newTicket}
+          aria-label="New ticket"
+          aria-keyshortcuts="C"
+          title="New ticket (C)"
+          className="flex size-8 shrink-0 items-center justify-center rounded-[5px] border border-border bg-surface text-fg-muted hover:bg-surface-hover hover:text-fg"
+        >
+          <PlusIcon className="size-4" />
+        </button>
       </div>
       <nav className="flex-1 overflow-y-auto px-2 pb-4">
         <p className="label px-2.5 pt-2">Modules</p>
@@ -254,7 +277,16 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
         >
           <SearchIcon className="size-4" />
         </button>
+        <button
+          type="button"
+          onClick={newTicket}
+          aria-label="New ticket"
+          className="flex size-8 items-center justify-center rounded-md border border-border text-fg-muted hover:bg-surface-hover"
+        >
+          <PlusIcon className="size-4" />
+        </button>
       </div>
+      <NewTicketDialog open={creating} onClose={() => setCreating(false)} defaultProject={defaultProject} />
       {palette && <CommandPalette pathname={pathname} onClose={() => setPalette(false)} />}
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
       {open && (
@@ -283,6 +315,15 @@ export function Sidebar({ signOut, initialCollapsed }: { signOut: React.ReactNod
             title="Search or go to… (⌘K)"
           >
             <SearchIcon className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={newTicket}
+            className="flex size-7 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="New ticket"
+            title="New ticket (C)"
+          >
+            <PlusIcon className="size-4" />
           </button>
         </div>
       ) : (

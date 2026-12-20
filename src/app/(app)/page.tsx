@@ -1,16 +1,14 @@
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { actors, PRIORITIES, type TicketStatus } from "@/db/schema";
+import { actors, type TicketStatus } from "@/db/schema";
 import { requireOwner } from "@/modules/core/session";
 import { listProjects, listTickets } from "@/modules/tasks/service";
-import { StatusBadge, PriorityTag, PRIORITY_OPTION, STATUS_LABEL, fmtDate } from "@/components/badges";
-import { createTicketAction } from "./actions";
+import { StatusBadge, PriorityTag, STATUS_LABEL, fmtDate } from "@/components/badges";
 import { TicketBoard } from "./ticket-board";
 import { loadTicket, TicketDetail } from "./tickets/ticket-detail";
 import { CloseOnEscape } from "./tickets/close-on-escape";
 import { TicketShortcuts, type ShortcutTicket } from "./tickets/ticket-shortcuts";
-import { NEW_TICKET_INPUT } from "./nav";
 import { isoDay } from "./shortcuts";
 import { TicketKeyNav } from "./tickets/ticket-key-nav";
 
@@ -39,7 +37,6 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
   const q = str(sp.q);
   const closed = sp.closed === "1";
   const open = str(sp.t)?.toUpperCase(); // ticket shown in the side panel, e.g. "T-12"
-  const focusNew = sp.new === "1"; // `C` from another page
 
   const db = await getDb();
   const p = await requireOwner();
@@ -89,44 +86,6 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="space-y-6">
-      <form action={createTicketAction} className="card flex flex-wrap items-end gap-2">
-        <div className="min-w-64 flex-1">
-          <label className="label">New ticket</label>
-          <input id={NEW_TICKET_INPUT} name="title" className="input" placeholder="What needs to happen? (C)" required autoFocus={focusNew} />
-        </div>
-        <div>
-          <label className="label">Project</label>
-          <input name="project" list="projects" defaultValue={project} className="input w-40" placeholder="—" />
-          <datalist id="projects">
-            {projects.map((x) => <option key={x.id} value={x.name} />)}
-          </datalist>
-        </div>
-        <div>
-          <label className="label">Assign</label>
-          <select name="assignee" className="input">
-            <option value="">—</option>
-            {people.map((a) => (
-              <option key={a.id} value={a.handle}>
-                {a.kind === "agent" ? "🤖 " : ""}
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label">Priority</label>
-          <select name="priority" className="input" defaultValue="normal">
-            {PRIORITIES.map((x) => <option key={x} value={x}>{PRIORITY_OPTION[x]}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="label">Due</label>
-          <input name="due" type="date" className="input" />
-        </div>
-        <button className="btn">Add</button>
-        <button className="btn-ghost" name="open" value="1">Add &amp; open</button>
-      </form>
-
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Link href={qs({ project: undefined })} className={!project ? "btn" : "btn-ghost"}>All</Link>
         {projects.map((x) => (
