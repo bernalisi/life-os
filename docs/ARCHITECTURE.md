@@ -28,7 +28,8 @@ Each module owns its tables (`src/db/schema.ts` sections) and a service file (`s
 Services take `(db, principal, …)` and enforce scopes, so every surface gets the same rules for free.
 Modules import only core, never each other (enforced by `pnpm lint`); relations between modules use core `links`,
 and surfaces (UI / MCP / REST) compose modules. Tickets belong to **projects** (a company or area of life),
-created by name on first use.
+created on the Projects page (`/projects`), with MCP `create_project` / `POST /api/v1/projects`, or by name on first
+use on a ticket. Project names are unique case-insensitively (enforced in `createProject`).
 
 In the web UI each module is one top-level entry in the left sidebar (`MODULE_NAV` in `src/app/(app)/nav.ts`),
 with its pages nested under it; core pages sit under "System". A new module adds one entry there.

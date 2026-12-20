@@ -151,6 +151,21 @@ export function buildMcpServer(db: Db, p: Principal): McpServer {
 
   if (can("tasks:write")) {
     server.registerTool(
+      "create_project",
+      {
+        description: "Create a project (a company or area of life) to group tickets. Names are unique, case-insensitive.",
+        inputSchema: {
+          name: z.string().min(1).max(80),
+          description: z.string().optional(),
+        },
+      },
+      safe(async (a) => {
+        const prj = await tasks.createProject(db, p, a.name, a.description);
+        return { id: prj.id, name: prj.name, description: prj.description };
+      }),
+    );
+
+    server.registerTool(
       "create_ticket",
       {
         description: "Create a ticket. Optionally assign it (assigning to an agent pushes the work to it immediately).",

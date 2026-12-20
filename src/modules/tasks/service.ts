@@ -478,9 +478,28 @@ export async function listProjects(db: Db) {
   return db.select().from(projects).where(eq(projects.archived, false)).orderBy(asc(projects.name));
 }
 
+/** Open projects with their count of open (not done/cancelled) tickets, for the Projects page. */
+export async function listProjectsWithCounts(db: Db, p: Principal) {
+  requireScope(p, "tasks:read");
+  const openTickets = sql<number>`count(${tickets.id}) filter (where ${tickets.status} not in ('done', 'cancelled'))`;
+  const rows = await db
+    .select({ project: projects, openTickets: openTickets.mapWith(Number) })
+    .from(projects)
+    .leftJoin(tickets, eq(tickets.projectId, projects.id))
+    .where(eq(projects.archived, false))
+    .groupBy(projects.id)
+    .orderBy(asc(projects.name));
+  return rows;
+}
+
+/** Creates a project. Names are unique case-insensitively; a duplicate is a conflict. */
 export async function createProject(db: Db, p: Principal, name: string, description = "") {
   requireScope(p, "tasks:write");
-  const [row] = await db.insert(projects).values({ id: newId("prj"), name, description }).returning();
+  name = name.trim();
+  if (!name) throw new AppError("project name is required");
+  if (name.length > 80) throw new AppError("project name is too long (max 80 characters)");
+  if (await findProject(db, name)) throw new AppError(`project "${name}" already exists`, 409, "conflict");
+  const [row] = await db.insert(projects).values({ id: newId("prj"), name, description: description.trim() }).returning();
   await logActivity(db, { actorId: p.actor.id, entityType: "project", entityId: row.id, action: "created" });
   return row;
 }
