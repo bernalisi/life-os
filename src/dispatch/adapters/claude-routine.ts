@@ -40,6 +40,7 @@ export async function fireRoutine(opts: { routineId: string; token: string; text
     headers: {
       authorization: `Bearer ${opts.token}`,
       "anthropic-version": API_VERSION,
+      "anthropic-beta": "experimental-cc-routine-2026-04-01",
       "content-type": "application/json",
     },
     body: JSON.stringify(opts.text ? { text: opts.text } : {}),

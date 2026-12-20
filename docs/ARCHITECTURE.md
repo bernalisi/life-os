@@ -55,7 +55,7 @@ queued ──claim(atomic UPDATE)──▶ dispatching ──adapter ok──▶
    └──── adapter error: backoff 1m,2m,4m,8m… (max 5 attempts) ───┘   then failed + system comment
 ```
 
-- The push happens right after the response (`after()`), and the cron **sweeper** (`/api/cron/dispatch`, every 5 min)
+- The push happens right after the response (`after()`), and the cron **sweeper** (`/api/cron/dispatch`; daily on Vercel Hobby, every 5 min where the host allows)
   retries due runs, requeues runs stuck in `dispatching`, and asks providers about runs that went silent.
 - The DB row is the source of truth; adapters must be idempotent on `run.id` (sent as the idempotency key).
 - Run outcomes map onto the ticket: `running → in_progress`, `needs_input → waiting`, `succeeded → review`, `failed → todo`.
@@ -84,6 +84,9 @@ Adding a provider = one file implementing `Adapter { dispatch, reconcile?, cance
 
 Start with **Vercel + Supabase (Postgres only)**, move to **Cloud Run + Cloud SQL / Supabase** whenever you like: same code
 (`output: "standalone"` + `Dockerfile`). Supabase is used purely as Postgres (no Supabase-specific APIs), so the database moves too.
+On Vercel the build applies migrations and the seed before `next build` (`pnpm vercel-build`). Every table has row
+level security enabled with no policies, which closes Supabase's Data API (public key) while the app, connecting as
+the table owner, is unaffected; `src/db/rls.test.ts` fails if a new table forgets `.enableRLS()`.
 
 ## Roadmap
 
