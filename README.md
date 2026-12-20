@@ -90,7 +90,7 @@ Create one token per agent in **Agents → API tokens** (or `pnpm token <handle>
 - **Push to Claude on your subscription (Claude Code routine):** at claude.ai/code/routines create a routine
   (a short prompt, a private repo with instructions only, never your data, and the connectors it may use), add an
   **API** trigger, and set `CLAUDE_ROUTINE_ID` / `CLAUDE_ROUTINE_TOKEN`. Check it with `pnpm routine:fire`, then give
-  the agent the *Claude Code routine* adapter. Each assigned ticket starts one cloud session (link on the run).
+  the agent the *Claude Code routine* adapter. Step-by-step: [docs/claude-routine-setup.md](docs/claude-routine-setup.md). Each assigned ticket starts one cloud session (link on the run).
   The trigger API is experimental: no duplicate protection on retries, no status or cancel call, 30 fires/hour per routine.
 - **Push to anything else:** an agent with the *webhook* adapter, config `{"url": "https://…", "secretEnv": "MY_SECRET"}`.
   It receives a signed JSON task and reports back via MCP or `POST /api/v1/runs/:id/report`.
