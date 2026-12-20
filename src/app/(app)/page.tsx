@@ -6,6 +6,8 @@ import { requireOwner } from "@/modules/core/session";
 import { listProjects, listTickets } from "@/modules/tasks/service";
 import { StatusBadge, PriorityTag, PRIORITY_OPTION, STATUS_LABEL, fmtDate } from "@/components/badges";
 import { createTicketAction } from "./actions";
+import { loadTicket, TicketDetail } from "./tickets/ticket-detail";
+import { CloseOnEscape } from "./tickets/close-on-escape";
 
 const COLUMNS: TicketStatus[] = ["inbox", "todo", "in_progress", "waiting", "review"];
 
@@ -31,6 +33,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
   const project = str(sp.project);
   const q = str(sp.q);
   const closed = sp.closed === "1";
+  const open = str(sp.t)?.toUpperCase(); // ticket shown in the side panel, e.g. "T-12"
 
   const db = await getDb();
   const p = await requireOwner();
@@ -39,6 +42,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
     db.select().from(actors).where(eq(actors.active, true)).orderBy(asc(actors.kind), asc(actors.handle)),
     listProjects(db),
   ]);
+  const panel = open ? await loadTicket(open) : null;
   const overdueCount = rows.filter((r) => isOverdue(r.ticket.dueAt) && !["done", "cancelled"].includes(r.ticket.status)).length;
 
   // list view: group by project, in project-name order, "No project" last
@@ -55,6 +59,8 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
     for (const [k, v] of Object.entries(merged)) if (v) u.set(k, v);
     return `/?${u}`;
   };
+  const closeHref = qs({});
+  const rowClass = (n: number) => (open === `T-${n}` ? "bg-surface-selected" : "");
 
   return (
     <div className="space-y-6">
@@ -139,8 +145,11 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
                   {items.map(({ ticket, assignee: a, project: prj }) => (
                     <Link
                       key={ticket.id}
-                      href={`/tickets/T-${ticket.number}`}
-                      className="block rounded-md border border-border bg-surface p-2.5 text-sm shadow-xs hover:border-border-strong"
+                      href={qs({ t: `T-${ticket.number}` })}
+                      scroll={false}
+                      className={`block rounded-md border p-2.5 text-sm shadow-xs hover:border-border-strong ${
+                        open === `T-${ticket.number}` ? "border-border-strong bg-surface-selected" : "border-border bg-surface"
+                      }`}
                     >
                       <div className="mb-1 flex items-center gap-2 text-xs text-fg-muted">
                         <span className="font-mono">T-{ticket.number}</span>
@@ -169,7 +178,12 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
               </h2>
               <div className="divide-y divide-border">
                 {groups.get(name)!.map(({ ticket, assignee: a }) => (
-                  <Link key={ticket.id} href={`/tickets/T-${ticket.number}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-surface-hover">
+                  <Link
+                    key={ticket.id}
+                    href={qs({ t: `T-${ticket.number}` })}
+                    scroll={false}
+                    className={`flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-surface-hover ${rowClass(ticket.number)}`}
+                  >
                     <span className="w-12 font-mono text-xs text-fg-muted">T-{ticket.number}</span>
                     <PriorityTag priority={ticket.priority} />
                     <span className="flex-1 truncate font-medium">{ticket.title}</span>
@@ -182,6 +196,26 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
             </section>
           ))}
         </div>
+      )}
+
+      {open && (
+        <>
+          <CloseOnEscape href={closeHref} />
+          <Link href={closeHref} scroll={false} aria-label="Close ticket" className="fixed inset-0 z-overlay hidden bg-scrim sm:block" />
+          <aside
+            key={open}
+            className="fixed inset-y-0 right-0 z-overlay w-full overflow-y-auto border-l border-border bg-canvas p-4 shadow-elevation-3 sm:max-w-2xl"
+          >
+            {panel ? (
+              <TicketDetail data={panel} variant="panel" closeHref={closeHref} />
+            ) : (
+              <div className="flex items-center gap-3 text-sm text-fg-muted">
+                <span>Ticket {open} not found.</span>
+                <Link href={closeHref} scroll={false} className="btn-ghost ml-auto" aria-label="Close">✕</Link>
+              </div>
+            )}
+          </aside>
+        </>
       )}
     </div>
   );

@@ -35,7 +35,7 @@ export async function createTicketAction(f: FormData) {
     assignee: str(f, "assignee") || null,
   });
   revalidatePath("/");
-  if (f.get("open")) redirect(`/tickets/${r.key}`);
+  if (f.get("open")) redirect(`/?t=${r.key}`);
 }
 
 export async function updateTicketAction(ref: string, f: FormData) {
@@ -51,6 +51,7 @@ export async function updateTicketAction(ref: string, f: FormData) {
     project: str(f, "project") || null,
   });
   revalidatePath(`/tickets/${ref}`);
+  revalidatePath("/");
 }
 
 export async function setStatusAction(ref: string, status: TicketStatus) {
@@ -64,24 +65,28 @@ export async function assignAction(ref: string, f: FormData) {
   const { db, p } = await ctx();
   await tasks.assignTicket(db, p, ref, str(f, "assignee") || null, str(f, "instructions"));
   revalidatePath(`/tickets/${ref}`);
+  revalidatePath("/");
 }
 
 export async function commentAction(ref: string, f: FormData) {
   const { db, p } = await ctx();
   await tasks.addComment(db, p, ref, str(f, "body"));
   revalidatePath(`/tickets/${ref}`);
+  revalidatePath("/");
 }
 
 export async function retryRunAction(ref: string, runId: string) {
   const { db } = await ctx();
   await retryRun(db, runId);
   revalidatePath(`/tickets/${ref}`);
+  revalidatePath("/");
 }
 
 export async function cancelRunAction(ref: string, runId: string) {
   const { db, p } = await ctx();
   await cancelRun(db, runId, p.actor.id);
   revalidatePath(`/tickets/${ref}`);
+  revalidatePath("/");
 }
 
 // ---------------------------------------------------------------- notes
