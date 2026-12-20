@@ -1,6 +1,6 @@
 "use server";
 
-import { isClaudeActor } from "@/components/actor-icon";
+import { providerOf } from "@/components/actor-icon";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
@@ -34,7 +34,7 @@ export async function newTicketOptionsAction() {
     tasks.listProjects(db),
   ]);
   return {
-    people: people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent", claude: isClaudeActor(a) })),
+    people: people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent", provider: providerOf(a) })),
     projects: projects.map((x) => x.name),
   };
 }

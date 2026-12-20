@@ -28,8 +28,10 @@ _Last updated: 2026-12-20. Agents: update this section in the same PR as any beh
   and a cron sweeper. Adapters: Claude Code routine (runs on your claude.ai plan), Claude Managed Agents (API),
   signed webhook (Grok bot / any endpoint), MCP inbox (pull).
   Agents report with `report_run`; only the owner closes tickets (agent "done" → review).
-  Agents dispatched to Claude (routine or Managed Agents) show the Claude mark next to their handle on the list,
-  board, ticket panel, runs and assign pickers (`src/components/actor-icon.tsx`).
+  Agents show their provider's mark (Claude, Grok, Gemini) next to their handle on the list, board, ticket panel,
+  runs, Agents page and assign pickers (`src/components/actor-icon.tsx`; provider from `config.provider`, a Claude
+  adapter, or the handle). Grok and Gemini are flagged **not available yet**: no subscription-based adapter exists for
+  them (seed adds `@gemini` with no adapter, so assigning it dispatches nothing).
 - **MCP server** (`/api/mcp`, 18 tools) and **REST API** (`/api/v1`), bearer tokens with scopes per agent.
 - **Notes**: markdown notes, tags, pinning, links to tickets.
 - **Navigation**: left sidebar, one entry per module (Tasks, Notes; Finance "Soon"), the active module's pages
@@ -69,7 +71,7 @@ corepack enable                   # pnpm
 pnpm install
 cp .env.example .env.local        # set OWNER_PASSWORD and SESSION_SECRET (openssl rand -base64 32)
 pnpm db:migrate                   # embedded Postgres in ./.data when DATABASE_URL is unset
-pnpm db:seed --token              # creates @me, @claude, @grok and prints an owner API token
+pnpm db:seed --token              # creates @me, @claude, @grok, @gemini and prints an owner API token
 pnpm dev                          # http://localhost:3000
 ```
 

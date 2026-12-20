@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ActorTag } from "@/components/actor-icon";
+import { ActorTag, isAvailableProvider, providerOf, UnavailableTag, UNAVAILABLE_LABEL } from "@/components/actor-icon";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { actors, PRIORITIES, TICKET_STATUSES, TERMINAL_RUN_STATUSES } from "@/db/schema";
@@ -160,7 +160,12 @@ export function TicketDetail({ data, variant, closeHref }: { data: Data; variant
         <form action={assign} className="card space-y-2">
           <div className="flex items-center justify-between gap-2">
             <label className="label">Assignee</label>
-            {d.assignee && <ActorTag actor={d.assignee} className="text-sm" />}
+            {d.assignee && (
+              <span className="flex items-center gap-2">
+                {!isAvailableProvider(providerOf(d.assignee)) && <UnavailableTag />}
+                <ActorTag actor={d.assignee} className="text-sm" />
+              </span>
+            )}
           </div>
           <select name="assignee" defaultValue={d.assignee?.handle ?? ""} className="input">
             <option value="">Unassigned</option>
@@ -168,6 +173,7 @@ export function TicketDetail({ data, variant, closeHref }: { data: Data; variant
               <option key={a.id} value={a.handle}>
                 {a.kind === "agent" ? "🤖 " : "👤 "}
                 {a.name} {a.adapter ? `(${a.adapter.replace("_", " ")})` : ""}
+                {isAvailableProvider(providerOf(a)) ? "" : ` · ${UNAVAILABLE_LABEL}`}
               </option>
             ))}
           </select>

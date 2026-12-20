@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { isClaudeActor } from "@/components/actor-icon";
+import { providerOf } from "@/components/actor-icon";
 import { loadTicket, TicketDetail } from "../ticket-detail";
 import { TicketShortcuts } from "../ticket-shortcuts";
 import { isoDay } from "../../shortcuts";
@@ -22,7 +22,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[ref]">
             due: ticket.dueAt ? isoDay(new Date(ticket.dueAt)) : null,
           },
         }}
-        people={data.people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent", claude: isClaudeActor(a) }))}
+        people={data.people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent", provider: providerOf(a) }))}
         openRef={key}
         afterDeleteHref="/"
       />

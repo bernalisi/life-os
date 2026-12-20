@@ -5,7 +5,7 @@ import { requireOwner } from "@/modules/core/session";
 import { ADAPTER_LABELS } from "@/dispatch/adapters";
 import { appUrl } from "@/lib/env";
 import { fmtDateTime } from "@/components/badges";
-import { ActorTag } from "@/components/actor-icon";
+import { ActorTag, isAvailableProvider, providerOf, UnavailableTag } from "@/components/actor-icon";
 import { revokeTokenAction, saveAgentAction } from "../actions";
 import { TokenForm } from "./token-form";
 
@@ -32,7 +32,10 @@ export default async function AgentsPage() {
           {[...agents, null].map((a) => (
             <form key={a?.id ?? "new"} action={saveAgentAction} className="card space-y-2">
               <input type="hidden" name="id" value={a?.id ?? ""} />
-              <div className="flex items-center gap-2 font-medium">{a ? <ActorTag actor={a} /> : "＋ New agent"}</div>
+              <div className="flex items-center gap-2 font-medium">
+                {a ? <ActorTag actor={a} /> : "＋ New agent"}
+                {a && !isAvailableProvider(providerOf(a)) && <UnavailableTag className="ml-auto" />}
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <input name="name" defaultValue={a?.name} className="input" placeholder="Name (e.g. Gemini)" required />
                 <input name="handle" defaultValue={a?.handle} className="input" placeholder="handle (e.g. gemini)" required />

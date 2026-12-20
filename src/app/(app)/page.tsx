@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ActorTag, isClaudeActor } from "@/components/actor-icon";
+import { ActorTag, providerOf } from "@/components/actor-icon";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { actors, type TicketStatus } from "@/db/schema";
@@ -183,7 +183,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/">) {
 
       <TicketShortcuts
         tickets={shortcutTickets}
-        people={people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent", claude: isClaudeActor(a) }))}
+        people={people.map((a) => ({ handle: a.handle, name: a.name, agent: a.kind === "agent", provider: providerOf(a) }))}
         openRef={panel?.d.key ?? null}
         afterDeleteHref={closeHref}
       />
