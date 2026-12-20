@@ -1,0 +1,162 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { actors, ADAPTERS, PRIORITIES, SCOPES, TICKET_STATUSES, type AdapterType, type Priority, type Scope, type TicketStatus } from "@/db/schema";
+import { requireOwner } from "@/modules/core/session";
+import { createApiToken, revokeApiToken } from "@/modules/core/tokens";
+import { logActivity } from "@/modules/core/activity";
+import * as tasks from "@/modules/tasks/service";
+import * as notes from "@/modules/notes/service";
+import { cancelRun, retryRun } from "@/dispatch/runner";
+import { newId } from "@/lib/ids";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const oneOf = <T extends string>(v: string, list: readonly T[]) => (list as readonly string[]).includes(v) ? (v as T) : undefined;
+const dateOrNull = (v: string) => (v ? new Date(v) : null);
+const labels = (v: string) => v.split(",").map((s) => s.trim()).filter(Boolean);
+
+async function ctx() {
+  return { db: await getDb(), p: await requireOwner() };
+}
+
+// ---------------------------------------------------------------- tickets
+
+export async function createTicketAction(f: FormData) {
+  const { db, p } = await ctx();
+  const r = await tasks.createTicket(db, p, {
+    title: str(f, "title"),
+    description: str(f, "description"),
+    priority: oneOf<Priority>(str(f, "priority"), PRIORITIES),
+    dueAt: dateOrNull(str(f, "due")),
+    assignee: str(f, "assignee") || null,
+  });
+  revalidatePath("/");
+  if (f.get("open")) redirect(`/tickets/${r.key}`);
+}
+
+export async function updateTicketAction(ref: string, f: FormData) {
+  const { db, p } = await ctx();
+  await tasks.updateTicket(db, p, ref, {
+    title: str(f, "title"),
+    description: str(f, "description"),
+    acceptance: str(f, "acceptance"),
+    status: oneOf<TicketStatus>(str(f, "status"), TICKET_STATUSES),
+    priority: oneOf<Priority>(str(f, "priority"), PRIORITIES),
+    dueAt: dateOrNull(str(f, "due")),
+    labels: labels(str(f, "labels")),
+  });
+  revalidatePath(`/tickets/${ref}`);
+}
+
+export async function setStatusAction(ref: string, status: TicketStatus) {
+  const { db, p } = await ctx();
+  await tasks.updateTicket(db, p, ref, { status });
+  revalidatePath(`/tickets/${ref}`);
+  revalidatePath("/");
+}
+
+export async function assignAction(ref: string, f: FormData) {
+  const { db, p } = await ctx();
+  await tasks.assignTicket(db, p, ref, str(f, "assignee") || null, str(f, "instructions"));
+  revalidatePath(`/tickets/${ref}`);
+}
+
+export async function commentAction(ref: string, f: FormData) {
+  const { db, p } = await ctx();
+  await tasks.addComment(db, p, ref, str(f, "body"));
+  revalidatePath(`/tickets/${ref}`);
+}
+
+export async function retryRunAction(ref: string, runId: string) {
+  const { db } = await ctx();
+  await retryRun(db, runId);
+  revalidatePath(`/tickets/${ref}`);
+}
+
+export async function cancelRunAction(ref: string, runId: string) {
+  const { db, p } = await ctx();
+  await cancelRun(db, runId, p.actor.id);
+  revalidatePath(`/tickets/${ref}`);
+}
+
+// ---------------------------------------------------------------- notes
+
+export async function createNoteAction(f: FormData) {
+  const { db, p } = await ctx();
+  const n = await notes.createNote(db, p, { title: str(f, "title") || "Untitled", tags: labels(str(f, "tags")) });
+  redirect(`/notes/${n.id}`);
+}
+
+export async function updateNoteAction(id: string, f: FormData) {
+  const { db, p } = await ctx();
+  await notes.updateNote(db, p, id, {
+    title: str(f, "title"),
+    body: String(f.get("body") ?? ""),
+    tags: labels(str(f, "tags")),
+    pinned: f.get("pinned") === "on",
+  });
+  const ticket = str(f, "link_ticket");
+  if (ticket) await notes.linkNoteToTicket(db, p, id, ticket);
+  revalidatePath(`/notes/${id}`);
+}
+
+export async function deleteNoteAction(id: string) {
+  const { db, p } = await ctx();
+  await notes.deleteNote(db, p, id);
+  redirect("/notes");
+}
+
+// ---------------------------------------------------------------- agents & tokens
+
+export async function saveAgentAction(f: FormData) {
+  const { db, p } = await ctx();
+  const id = str(f, "id");
+  let config: Record<string, unknown> = {};
+  const rawConfig = str(f, "config");
+  if (rawConfig) {
+    try {
+      config = JSON.parse(rawConfig);
+    } catch {
+      throw new Error("Config must be valid JSON");
+    }
+  }
+  const values = {
+    name: str(f, "name"),
+    handle: str(f, "handle").toLowerCase().replace(/[^a-z0-9_-]/g, ""),
+    adapter: oneOf<AdapterType>(str(f, "adapter"), ADAPTERS) ?? null,
+    instructions: str(f, "instructions"),
+    active: f.get("active") === "on",
+    config,
+    updatedAt: new Date(),
+  };
+  if (!values.name || !values.handle) throw new Error("name and handle are required");
+  if (id) {
+    await db.update(actors).set(values).where(eq(actors.id, id));
+  } else {
+    const newActorId = newId("act");
+    await db.insert(actors).values({ id: newActorId, kind: "agent", ...values });
+    await logActivity(db, { actorId: p.actor.id, entityType: "actor", entityId: newActorId, action: "created" });
+  }
+  revalidatePath("/agents");
+}
+
+export async function createTokenAction(_prev: unknown, f: FormData): Promise<{ token?: string; error?: string }> {
+  const { db, p } = await ctx();
+  const actorId = str(f, "actor_id");
+  const scopes = SCOPES.filter((s) => f.get(`scope:${s}`) === "on") as Scope[];
+  if (!scopes.length) return { error: "Pick at least one scope" };
+  const { id, token } = await createApiToken(db, actorId, str(f, "name") || "token", scopes);
+  await logActivity(db, { actorId: p.actor.id, entityType: "token", entityId: id, action: "created", data: { actorId, scopes } });
+  revalidatePath("/agents");
+  return { token };
+}
+
+export async function revokeTokenAction(id: string) {
+  const { db, p } = await ctx();
+  await revokeApiToken(db, id);
+  await logActivity(db, { actorId: p.actor.id, entityType: "token", entityId: id, action: "revoked" });
+  revalidatePath("/agents");
+}

@@ -1,3 +1,11 @@
+# life-os: notes for coding agents
+
+- Read `docs/ARCHITECTURE.md` first.
+- Business rules live in `src/modules/*/service.ts`; UI (server actions), REST (`src/app/api/v1`) and MCP (`src/mcp/server.ts`) are thin wrappers. Add features in the service, then expose them.
+- Schema changes: edit `src/db/schema.ts`, run `pnpm db:generate`, commit the generated SQL in `drizzle/`.
+- New push target: implement `Adapter` in `src/dispatch/adapters/`, register it in `adapters/index.ts` and `ADAPTERS` in the schema.
+- Before committing: `pnpm typecheck && pnpm lint && pnpm build`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

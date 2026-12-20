@@ -1,0 +1,9 @@
+{
+  "name": "life-os",
+  "short_name": "life-os",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": []
+}
